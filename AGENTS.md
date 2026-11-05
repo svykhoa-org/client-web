@@ -1,9 +1,8 @@
 # svykhoa-client Agent Configuration Guide
 
 App-specific canon for coding agents operating in the `svykhoa-client` (end-user frontend) project.
-When Codex is launched from the parent `production/` runner, also follow its `AGENTS.md` and local
-`.ai/` harness. This file is self-contained when the repository is opened directly. Dev server runs
-at `:5173`.
+When Codex is launched from the parent `production/` runner, also follow its `AGENTS.md`. This file
+is self-contained when the repository is opened directly. Dev server runs at `:5173`.
 
 ## Core Tech Stack
 
@@ -59,7 +58,7 @@ at `:5173`.
 
 # GitNexus — Code Intelligence
 
-This project is indexed by GitNexus as **svykhoa-client** (2836 symbols, 4476 relationships, 115 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+This project is indexed by GitNexus as **svykhoa-client** (3280 symbols, 5165 relationships, 112 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
 
 > If any GitNexus tool warns the index is stale, run `npx gitnexus analyze` in terminal first.
 
@@ -89,13 +88,13 @@ This project is indexed by GitNexus as **svykhoa-client** (2836 symbols, 4476 re
 
 ## CLI
 
-| Task                                         | Read this skill file                               |
-| -------------------------------------------- | -------------------------------------------------- |
-| Understand architecture / "How does X work?" | `.agents/skills/gitnexus-exploring/SKILL.md`       |
-| Blast radius / "What breaks if I change X?"  | `.agents/skills/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?"             | `.agents/skills/gitnexus-debugging/SKILL.md`       |
-| Rename / extract / split / refactor          | `.agents/skills/gitnexus-refactoring/SKILL.md`     |
-| Tools, resources, schema reference           | `.agents/skills/gitnexus-guide/SKILL.md`           |
-| Index, status, clean, wiki CLI commands      | `.agents/skills/gitnexus-cli/SKILL.md`             |
+| Task                                         | Read this skill file                                        |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| Understand architecture / "How does X work?" | `.claude/skills/gitnexus/gitnexus-exploring/SKILL.md`       |
+| Blast radius / "What breaks if I change X?"  | `.claude/skills/gitnexus/gitnexus-impact-analysis/SKILL.md` |
+| Trace bugs / "Why is X failing?"             | `.claude/skills/gitnexus/gitnexus-debugging/SKILL.md`       |
+| Rename / extract / split / refactor          | `.claude/skills/gitnexus/gitnexus-refactoring/SKILL.md`     |
+| Tools, resources, schema reference           | `.claude/skills/gitnexus/gitnexus-guide/SKILL.md`           |
+| Index, status, clean, wiki CLI commands      | `.claude/skills/gitnexus/gitnexus-cli/SKILL.md`             |
 
 <!-- gitnexus:end -->
