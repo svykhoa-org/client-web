@@ -1,3 +1,4 @@
+import type { VideoPlayback } from '@/models/VideoPlayback'
 import { unwrapSuccess } from '@/utils/apiResponse'
 
 import { httpClient } from '../apiClient'
@@ -17,6 +18,8 @@ export interface DocumentStreamWatermark {
 export interface GetDocumentStreamOutput {
   streamUrl: string
   expiresAt: string
+  /** How to play the video; absent from older servers. */
+  playback?: VideoPlayback
   watermark: DocumentStreamWatermark
 }
 

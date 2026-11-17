@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 
-import { Result, Spin, message } from 'antd'
+import { Button, Result, Spin, message } from 'antd'
 import {
   MediaControlBar,
   MediaController,
@@ -16,7 +16,9 @@ import {
 } from 'media-chrome/react'
 import ReactPlayer from 'react-player'
 
-import { useLessonDetail, useLessonLearning, useUpdateWatchTime } from '@/lib/tanstack-query'
+import { getMediaElement, useSignedPlayback } from '@/hooks/useSignedPlayback'
+import { useLessonLearning, useUpdateWatchTime } from '@/lib/tanstack-query'
+import { getLessonDetail } from '@/services/Lesson/getLessonDetail'
 
 import { IdlePrompt } from './IdlePrompt'
 import { LockedLessonNotice } from './LockedLessonNotice'
@@ -46,7 +48,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
 
   useImperativeHandle(ref, () => ({
     seekTo: (seconds: number) => {
-      const videoEl = containerRef.current?.querySelector('video')
+      const videoEl = getMediaElement(containerRef.current)
       if (videoEl) videoEl.currentTime = seconds
     },
   }))
@@ -57,16 +59,14 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
     isError: isLearningError,
   } = useLessonLearning(props.lessonId, !!props.lessonId)
 
-  const { data: streamData } = useLessonDetail({
-    courseId: props.courseId,
-    lessonId: props.lessonId,
-    enabled: !!learningData?.isAccessible,
-  })
-
-  const { mutate: sendWatchTime } = useUpdateWatchTime(props.lessonId, props.courseId, {
-    onUnlock: props.onUnlock,
-    onCourseComplete: props.onCourseComplete,
-  })
+  const { mutate: sendWatchTime, mutateAsync: sendWatchTimeAsync } = useUpdateWatchTime(
+    props.lessonId,
+    props.courseId,
+    {
+      onUnlock: props.onUnlock,
+      onCourseComplete: props.onCourseComplete,
+    },
+  )
 
   // Part A optimization: stop checking once the lesson is already passed.
   const isCompleted = learningData?.progress?.status === 'completed'
@@ -78,7 +78,7 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
   )
 
   // ── Video element controls (used by proctoring) ──
-  const getVideoEl = useCallback(() => containerRef.current?.querySelector('video') ?? null, [])
+  const getVideoEl = useCallback(() => getMediaElement(containerRef.current), [])
   const pauseVideo = useCallback(() => {
     getVideoEl()?.pause()
   }, [getVideoEl])
@@ -113,7 +113,27 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
     }
   }, [proctoringActive, props.lessonId])
 
-  const startHeartbeat = () => {
+  // The one place watch time is sent outside the heartbeat interval. The server compares and
+  // saves without a lock, so overlapping sends can store an older value: send only what is
+  // newer than what is acknowledged or already on its way, and resend after a failure.
+  const flushRef = useRef({ lessonId: props.lessonId, acked: 0, inFlight: 0 })
+  const flushWatchTime = useCallback(() => {
+    const seconds = watchedSecondsRef.current
+    const flush = flushRef.current
+    if (isCompleted || seconds <= Math.max(flush.acked, flush.inFlight)) return
+    flush.inFlight = seconds
+    sendWatchTimeAsync({ lessonId: flush.lessonId, watchedSeconds: seconds }).then(
+      () => {
+        flush.acked = Math.max(flush.acked, seconds)
+        if (flush.inFlight === seconds) flush.inFlight = 0
+      },
+      () => {
+        if (flush.inFlight === seconds) flush.inFlight = 0
+      },
+    )
+  }, [isCompleted, sendWatchTimeAsync])
+
+  const startTicking = () => {
     setIsPlaying(true)
     // Already-completed lessons no longer need watch-time tracking.
     if (isCompleted) return
@@ -125,33 +145,58 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
     }, HEARTBEAT_INTERVAL_MS)
   }
 
-  const stopHeartbeat = () => {
+  const stopTicking = useCallback(() => {
     setIsPlaying(false)
     if (heartbeatRef.current) {
       clearInterval(heartbeatRef.current)
       heartbeatRef.current = null
     }
-    if (!isCompleted && watchedSecondsRef.current > 0) {
-      sendWatchTime(watchedSecondsRef.current)
-    }
+  }, [])
+
+  // Proctoring is declared after the stream hook but gates its resume.
+  const blockedRef = useRef(false)
+  blockedRef.current = proctoring.presenceCheckOpen || proctoring.idlePromptOpen
+
+  const stream = useSignedPlayback({
+    identity: props.lessonId,
+    enabled: !!learningData?.isAccessible,
+    load: async () =>
+      (await getLessonDetail({ courseId: props.courseId, lessonId: props.lessonId })).data,
+    isPlaybackBlocked: () => blockedRef.current,
+    onPlaybackStop: () => {
+      stopTicking()
+      flushWatchTime()
+    },
+    onPlaybackSync: playing => (playing ? startTicking() : stopTicking()),
+  })
+
+  // A reload of the player fires its own pause/play: not the viewer's, so not sent.
+  const handlePlay = () => {
+    if (!stream.isSwapping()) startTicking()
+  }
+  const handlePause = () => {
+    stopTicking()
+    // A pause fired by the hook itself (lesson switch, error) was already flushed.
+    if (stream.isActive() && !stream.isSwapping()) flushWatchTime()
   }
 
   // Cleanup heartbeat on unmount / lesson change
   useEffect(() => {
     watchedSecondsRef.current = 0
+    flushRef.current = { lessonId: props.lessonId, acked: 0, inFlight: 0 }
     return () => {
       if (heartbeatRef.current) {
         clearInterval(heartbeatRef.current)
         heartbeatRef.current = null
       }
-      if (watchedSecondsRef.current > 0) {
-        sendWatchTime(watchedSecondsRef.current)
-      }
+      flushWatchTime()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.lessonId])
 
   const handleTimeUpdate = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+    // The previous lesson's media can still tick after the switch: not this lesson's time.
+    if (!stream.isActive()) return
     const video = e.currentTarget
     if (video.duration) {
       const currentTime = video.currentTime
@@ -190,25 +235,57 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
     )
   }
 
+  if (stream.status === 'error' && stream.error) {
+    const processing = stream.error.code === 'VIDEO_PROCESSING'
+    return (
+      <div className="relative aspect-video w-full bg-black flex items-center justify-center">
+        <Result
+          status="warning"
+          title={
+            processing
+              ? 'Video đang được xử lý'
+              : stream.error.retryable
+                ? 'Không thể phát video'
+                : 'Video chưa sẵn sàng'
+          }
+          subTitle={stream.error.message}
+          extra={
+            stream.error.retryable ? (
+              <Button type="primary" onClick={stream.retry}>
+                Thử lại
+              </Button>
+            ) : undefined
+          }
+        />
+      </div>
+    )
+  }
+
+  if (stream.status !== 'ready' || !stream.src) {
+    return (
+      <div className="relative aspect-video w-full bg-black flex items-center justify-center">
+        <Spin size="large" />
+      </div>
+    )
+  }
+
   return (
     <div ref={containerRef}>
       <MediaController className="relative aspect-video w-full">
         <ReactPlayer
           controls={false}
           slot="media"
-          src={streamData?.streamUrl}
+          src={stream.src}
           preload="auto"
           style={{ width: '100%', height: '100%' }}
-          onPlay={startHeartbeat}
-          onPause={stopHeartbeat}
+          onPlay={handlePlay}
+          onPause={handlePause}
           onEnded={() => {
-            stopHeartbeat()
+            handlePause()
             props.onEnded?.()
           }}
           onTimeUpdate={handleTimeUpdate}
-          onError={() => {
-            /* handled by streamData being undefined */
-          }}
+          {...stream.mediaProps}
         />
         <MediaControlBar>
           <MediaPlayButton className="aspect-square" />

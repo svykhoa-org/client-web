@@ -16,15 +16,13 @@ import {
 } from 'media-chrome/react'
 import ReactPlayer from 'react-player'
 
-import { getDocumentStream, type GetDocumentStreamOutput } from '@/services/Document'
+import { getMediaElement, useSignedPlayback } from '@/hooks/useSignedPlayback'
+import { getDocumentStream } from '@/services/Document'
 
 interface WatermarkedVideoPlayerProps {
   documentId: string
 }
 
-// Ask for a fresh signed URL this long before the current one expires.
-const REFRESH_LEAD_MS = 60_000
-const MIN_REFRESH_DELAY_MS = 5_000
 // How often the burnt-in identity jumps to a new spot, so cropping one corner
 // cannot remove it for the whole recording.
 const OVERLAY_MOVE_INTERVAL_MS = 10_000
@@ -51,83 +49,45 @@ const randomPosition = () => ({ top: randomInRange(8, 72), left: randomInRange(4
 const WatermarkedVideoPlayerInner = ({ documentId }: WatermarkedVideoPlayerProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
-  // Playback state captured right before the URL is swapped on refresh.
-  const resumeRef = useRef<{ time: number; wasPlaying: boolean } | null>(null)
 
-  const [stream, setStream] = useState<GetDocumentStreamOutput | null>(null)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [position, setPosition] = useState(randomPosition)
   const [tampered, setTampered] = useState(false)
 
-  const getVideoElement = useCallback(
-    () => containerRef.current?.querySelector('video') ?? null,
-    [],
-  )
+  const getVideoElement = useCallback(() => getMediaElement(containerRef.current), [])
 
-  const loadStream = useCallback(
-    async (isRefresh: boolean) => {
-      try {
-        if (isRefresh) {
-          const video = getVideoElement()
-          resumeRef.current = video
-            ? { time: video.currentTime, wasPlaying: !video.paused && !video.ended }
-            : null
-        }
-        const next = await getDocumentStream({ documentId })
-        setStream(next)
-        setErrorMessage(null)
-      } catch (error) {
-        // Keep the current (still valid for a moment) stream on a refresh failure.
-        if (!isRefresh) {
-          setErrorMessage(
-            error instanceof Error ? error.message : 'Không thể tải video. Vui lòng thử lại.',
-          )
-        }
-      }
-    },
-    [documentId, getVideoElement],
-  )
+  // Lease, renewal, recovery and resume; the watermark comes with the same response.
+  const stream = useSignedPlayback({
+    identity: documentId,
+    load: () => getDocumentStream({ documentId }),
+  })
+  const { isActive } = stream
 
-  useEffect(() => {
-    void loadStream(false)
-  }, [loadStream])
-
-  // Make the wrapper (controller + overlay) the fullscreen target.
-  const hasStream = stream !== null
-  useEffect(() => {
+  // Make the wrapper (controller + overlay) the fullscreen target, for every controller
+  // instance: an error or a retry mounts a new one.
+  // Linked from whichever ref arrives last: React attaches a child's ref before its parent's.
+  const controllerRef = useRef<HTMLElement | null>(null)
+  const linkFullscreenTarget = useCallback(() => {
     const container = containerRef.current
-    const controller = container?.querySelector('media-controller') as
-      | (HTMLElement & { fullscreenElement: HTMLElement })
-      | null
-    if (container && controller) controller.fullscreenElement = container
-  }, [hasStream, tampered])
-
-  // Schedule the next signed-URL refresh from the current expiry.
-  useEffect(() => {
-    if (!stream) return
-    const delay = Math.max(
-      MIN_REFRESH_DELAY_MS,
-      new Date(stream.expiresAt).getTime() - Date.now() - REFRESH_LEAD_MS,
-    )
-    const timer = setTimeout(() => void loadStream(true), delay)
-    return () => clearTimeout(timer)
-  }, [stream, loadStream])
-
-  // After a refresh swaps the src, jump back to where the viewer was.
-  const streamUrl = stream?.streamUrl
-  useEffect(() => {
-    const resume = resumeRef.current
-    if (!streamUrl || !resume) return
-    const video = getVideoElement()
-    if (!video) return
-    const onLoaded = () => {
-      video.currentTime = resume.time
-      if (resume.wasPlaying) void video.play().catch(() => undefined)
-      resumeRef.current = null
+    const controller = controllerRef.current
+    if (container && controller) {
+      ;(controller as HTMLElement & { fullscreenElement: HTMLElement }).fullscreenElement =
+        container
     }
-    video.addEventListener('loadedmetadata', onLoaded, { once: true })
-    return () => video.removeEventListener('loadedmetadata', onLoaded)
-  }, [streamUrl, getVideoElement])
+  }, [])
+  const attachFullscreenTarget = useCallback(
+    (controller: HTMLElement | null) => {
+      controllerRef.current = controller
+      linkFullscreenTarget()
+    },
+    [linkFullscreenTarget],
+  )
+  const attachContainer = useCallback(
+    (container: HTMLDivElement | null) => {
+      containerRef.current = container
+      linkFullscreenTarget()
+    },
+    [linkFullscreenTarget],
+  )
 
   useEffect(() => {
     const timer = setInterval(() => setPosition(randomPosition()), OVERLAY_MOVE_INTERVAL_MS)
@@ -141,13 +101,15 @@ const WatermarkedVideoPlayerInner = ({ documentId }: WatermarkedVideoPlayerProps
   // — a determined user can still bypass.
   useEffect(() => {
     const container = containerRef.current
-    if (!container || !stream || tampered) return
+    if (!container || stream.status !== 'ready' || tampered) return
 
     const restore = () => {
       getVideoElement()?.pause()
       setTampered(true)
     }
     const check = () => {
+      // The lease ending removes the overlay with the player before this effect is cleaned up.
+      if (!isActive()) return
       const overlay = overlayRef.current
       if (!overlay || !overlay.isConnected) return restore()
       const style = window.getComputedStyle(overlay)
@@ -172,7 +134,7 @@ const WatermarkedVideoPlayerInner = ({ documentId }: WatermarkedVideoPlayerProps
       observer.disconnect()
       clearInterval(timer)
     }
-  }, [stream, tampered, getVideoElement])
+  }, [stream.status, tampered, getVideoElement, isActive])
 
   if (tampered) {
     return (
@@ -191,15 +153,26 @@ const WatermarkedVideoPlayerInner = ({ documentId }: WatermarkedVideoPlayerProps
     )
   }
 
-  if (errorMessage) {
+  if (stream.status === 'error' && stream.error) {
     return (
       <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-10">
-        <Result status="warning" title="Không thể phát video" subTitle={errorMessage} />
+        <Result
+          status="warning"
+          title="Không thể phát video"
+          subTitle={stream.error.message}
+          extra={
+            stream.error.retryable ? (
+              <Button type="primary" onClick={stream.retry}>
+                Thử lại
+              </Button>
+            ) : undefined
+          }
+        />
       </div>
     )
   }
 
-  if (!stream) {
+  if (stream.status !== 'ready' || !stream.data || !stream.src) {
     return (
       <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-10">
         <Spin />
@@ -207,22 +180,23 @@ const WatermarkedVideoPlayerInner = ({ documentId }: WatermarkedVideoPlayerProps
     )
   }
 
-  const { fullName, email, code } = stream.watermark
+  const { fullName, email, code } = stream.data.watermark
 
   return (
     <div
-      ref={containerRef}
+      ref={attachContainer}
       className="relative overflow-hidden rounded-lg bg-neutral-10 [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:justify-center"
       onContextMenu={event => event.preventDefault()}
     >
-      <MediaController className="aspect-video w-full">
+      <MediaController ref={attachFullscreenTarget} className="aspect-video w-full">
         <ReactPlayer
           controls={false}
           slot="media"
-          src={stream.streamUrl}
+          src={stream.src}
           preload="auto"
           playsInline
           style={{ width: '100%', height: '100%' }}
+          {...stream.mediaProps}
         />
 
         <MediaControlBar>

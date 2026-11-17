@@ -47,10 +47,16 @@ export const useUpdateWatchTime = (
 ) => {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (watchedSeconds: number) => updateWatchTime(lessonId, watchedSeconds),
-    onSuccess: data => {
+    // An explicit lessonId keeps a send made while switching lessons on the lesson it measured.
+    mutationFn: (input: number | { lessonId: string; watchedSeconds: number }) =>
+      typeof input === 'number'
+        ? updateWatchTime(lessonId, input)
+        : updateWatchTime(input.lessonId, input.watchedSeconds),
+    onSuccess: (data, input) => {
       queryClient.invalidateQueries({
-        queryKey: queryKeys.lessonProgress.learning(lessonId),
+        queryKey: queryKeys.lessonProgress.learning(
+          typeof input === 'number' ? lessonId : input.lessonId,
+        ),
       })
       if (data.enrollmentProgress !== null) {
         queryClient.setQueryData(

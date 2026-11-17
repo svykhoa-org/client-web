@@ -1,4 +1,5 @@
 import { AppConfig } from '@/constants/AppConfig'
+import type { VideoPlayback } from '@/models/VideoPlayback'
 
 import { httpClient } from '../apiClient'
 
@@ -10,6 +11,8 @@ export interface GetLessonDetailParams {
 export interface GetLessonDetailResponse {
   streamUrl: string
   expiresAt: string
+  /** How to play the video; absent from older servers. */
+  playback?: VideoPlayback
 }
 
 function resolveStreamUrl(path: string): string {
