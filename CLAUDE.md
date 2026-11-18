@@ -39,8 +39,10 @@ level up in the `production/` runner and is loaded from its `CLAUDE.md`. Dev ser
 - **State**: minimal `zustand` slices in `src/stores/`; cross-cutting context in `src/contexts/`
   (`auth`, `layout`, `theme`).
 - **Components**: `src/components/` grouped by domain (`post`, `auth`, `payment`, `user`, `common`,
-  `ui`, `PdfViewer`, `VideoPlayer`). Layouts in `src/layouts/`, routes in `src/routes/`, models/types
-  in `src/models/` + `src/shared/` + `src/types/`.
+  `ui`, `PdfViewer`, `VideoPlayer`, `WatermarkedVideoPlayer` for documents, `PlayerWatermark` — the
+  moving identity overlay + tamper guard both video players share). Signed video playback (HLS URL
+  lease: renewal, recovery, unavailable reasons) lives in `src/hooks/useSignedPlayback.ts`. Layouts in
+  `src/layouts/`, routes in `src/routes/`, models/types in `src/models/` + `src/shared/` + `src/types/`.
 - **Typing**: follow `eslint.config.*` + `.prettierrc`; enforce `import type` for type imports.
 
 ## Behavioral guidelines
