@@ -16,9 +16,18 @@ import {
 } from 'media-chrome/react'
 import ReactPlayer from 'react-player'
 
+import { useLocation, useNavigate } from 'react-router'
+
+import { TamperedNotice, WatermarkOverlay } from '@/components/PlayerWatermark/PlayerWatermark'
+import {
+  type PlayerWatermark,
+  usePlayerWatermark,
+} from '@/components/PlayerWatermark/usePlayerWatermark'
+import RouteConfig from '@/constants/RouteConfig'
 import { getMediaElement, useSignedPlayback } from '@/hooks/useSignedPlayback'
 import { useLessonLearning, useUpdateWatchTime } from '@/lib/tanstack-query'
 import { getLessonDetail } from '@/services/Lesson/getLessonDetail'
+import { useAuthStore } from '@/stores/authStore'
 
 import { IdlePrompt } from './IdlePrompt'
 import { LockedLessonNotice } from './LockedLessonNotice'
@@ -41,14 +50,15 @@ interface VideoPlayerProps {
 const HEARTBEAT_INTERVAL_MS = 30_000
 
 export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((props, ref) => {
-  const containerRef = useRef<HTMLDivElement>(null)
+  // Read by callbacks declared before the watermark hook (it needs the lease's isActive).
+  const watermarkRef = useRef<PlayerWatermark | null>(null)
   const watchedSecondsRef = useRef(0)
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
 
   useImperativeHandle(ref, () => ({
     seekTo: (seconds: number) => {
-      const videoEl = getMediaElement(containerRef.current)
+      const videoEl = getMediaElement(watermarkRef.current?.containerRef.current)
       if (videoEl) videoEl.currentTime = seconds
     },
   }))
@@ -78,11 +88,25 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
   )
 
   // ── Video element controls (used by proctoring) ──
-  const getVideoEl = useCallback(() => getMediaElement(containerRef.current), [])
+  const getVideoEl = useCallback(
+    () => getMediaElement(watermarkRef.current?.containerRef.current),
+    [],
+  )
+  // Proctoring pauses before a check and resumes when it is answered. A tamper in between
+  // (the player was replaced, then reloaded) voids that resume: the viewer presses play.
+  const pausedGenerationRef = useRef(0)
   const pauseVideo = useCallback(() => {
+    pausedGenerationRef.current = watermarkRef.current?.tamperGeneration() ?? 0
     getVideoEl()?.pause()
   }, [getVideoEl])
   const playVideo = useCallback(() => {
+    const watermark = watermarkRef.current
+    if (
+      watermark &&
+      (watermark.isTampered() || watermark.tamperGeneration() !== pausedGenerationRef.current)
+    ) {
+      return
+    }
     void getVideoEl()
       ?.play()
       .catch(() => undefined)
@@ -157,18 +181,39 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
   const blockedRef = useRef(false)
   blockedRef.current = proctoring.presenceCheckOpen || proctoring.idlePromptOpen
 
+  // The overlay shows who is watching; no URL is requested without someone to show.
+  const user = useAuthStore(store => store.state.user)
+  const logout = useAuthStore(store => store.logout)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const hasIdentity = !!user?.email
+
   const stream = useSignedPlayback({
     identity: props.lessonId,
-    enabled: !!learningData?.isAccessible,
+    enabled: !!learningData?.isAccessible && hasIdentity,
     load: async () =>
       (await getLessonDetail({ courseId: props.courseId, lessonId: props.lessonId })).data,
-    isPlaybackBlocked: () => blockedRef.current,
+    isPlaybackBlocked: () => blockedRef.current || !!watermarkRef.current?.isTampered(),
     onPlaybackStop: () => {
       stopTicking()
       flushWatchTime()
     },
-    onPlaybackSync: playing => (playing ? startTicking() : stopTicking()),
+    // A late callback must not restart counting while the tamper notice is shown.
+    onPlaybackSync: playing =>
+      playing && !watermarkRef.current?.isTampered() ? startTicking() : stopTicking(),
   })
+
+  const watermark = usePlayerWatermark({
+    enabled: stream.status === 'ready' && !!stream.src && hasIdentity,
+    isActive: stream.isActive,
+    resetKey: props.lessonId,
+    // Directly, not through the media `pause` event: that one can arrive after unmount.
+    onTamper: () => {
+      stopTicking()
+      flushWatchTime()
+    },
+  })
+  watermarkRef.current = watermark
 
   // A reload of the player fires its own pause/play: not the viewer's, so not sent.
   const handlePlay = () => {
@@ -235,6 +280,44 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
     )
   }
 
+  if (!hasIdentity) {
+    return (
+      <div className="relative aspect-video w-full bg-black flex items-center justify-center">
+        <Result
+          status="warning"
+          title="Không xác định được tài khoản"
+          subTitle="Vui lòng đăng nhập lại để tiếp tục xem video."
+          extra={
+            <Button
+              type="primary"
+              onClick={() => {
+                logout()
+                navigate(
+                  `${RouteConfig.LoginPage.path}?redirect=${encodeURIComponent(location.pathname)}`,
+                )
+              }}
+            >
+              Đăng nhập lại
+            </Button>
+          }
+        />
+      </div>
+    )
+  }
+
+  if (watermark.tampered) {
+    return (
+      <TamperedNotice
+        className="rounded-none bg-black"
+        onReload={() => {
+          watermark.reload()
+          // A new lease: drops renewals/recoveries still in flight and never resumes playing.
+          stream.retry()
+        }}
+      />
+    )
+  }
+
   if (stream.status === 'error' && stream.error) {
     const processing = stream.error.code === 'VIDEO_PROCESSING'
     return (
@@ -270,35 +353,47 @@ export const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>((prop
   }
 
   return (
-    <div ref={containerRef}>
-      <MediaController className="relative aspect-video w-full">
-        <ReactPlayer
-          controls={false}
-          slot="media"
-          src={stream.src}
-          preload="auto"
-          style={{ width: '100%', height: '100%' }}
-          onPlay={handlePlay}
-          onPause={handlePause}
-          onEnded={() => {
-            handlePause()
-            props.onEnded?.()
-          }}
-          onTimeUpdate={handleTimeUpdate}
-          {...stream.mediaProps}
-        />
-        <MediaControlBar>
-          <MediaPlayButton className="aspect-square" />
-          <MediaSeekBackwardButton seekOffset={10} className="aspect-square" />
-          <MediaSeekForwardButton seekOffset={10} className="aspect-square" />
-          <MediaTimeRange />
-          <MediaTimeDisplay showDuration />
-          <MediaMuteButton className="aspect-square" />
-          <MediaVolumeRange className="aspect-square" />
-          <MediaPlaybackRateButton className="aspect-square" />
-          <MediaFullscreenButton className="aspect-square" />
-        </MediaControlBar>
-      </MediaController>
+    <div
+      ref={watermark.attachContainer}
+      className="bg-black [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:justify-center"
+      onContextMenu={event => event.preventDefault()}
+    >
+      {/* The frame matches the video, so the overlay sits on the picture even in fullscreen. */}
+      <div className="relative aspect-video w-full overflow-hidden [:fullscreen>&]:w-[min(100vw,calc(100vh*16/9))]">
+        <MediaController ref={watermark.attachFullscreenTarget} className="h-full w-full">
+          <ReactPlayer
+            controls={false}
+            slot="media"
+            src={stream.src}
+            preload="auto"
+            style={{ width: '100%', height: '100%' }}
+            onPlay={handlePlay}
+            onPause={handlePause}
+            onEnded={() => {
+              handlePause()
+              props.onEnded?.()
+            }}
+            onTimeUpdate={handleTimeUpdate}
+            {...stream.mediaProps}
+          />
+          <MediaControlBar>
+            <MediaPlayButton className="aspect-square" />
+            <MediaSeekBackwardButton seekOffset={10} className="aspect-square" />
+            <MediaSeekForwardButton seekOffset={10} className="aspect-square" />
+            <MediaTimeRange />
+            <MediaTimeDisplay showDuration />
+            <MediaMuteButton className="aspect-square" />
+            <MediaVolumeRange className="aspect-square" />
+            <MediaPlaybackRateButton className="aspect-square" />
+            <MediaFullscreenButton className="aspect-square" />
+          </MediaControlBar>
+        </MediaController>
+        {/* Sibling of MediaController: immune to media-chrome's idle fade. */}
+        <WatermarkOverlay overlayRef={watermark.overlayRef} position={watermark.position}>
+          {user.fullName && <div className="truncate">{user.fullName}</div>}
+          <div className="break-all">{user.email}</div>
+        </WatermarkOverlay>
+      </div>
 
       <ProctoringModal
         open={proctoring.presenceCheckOpen}

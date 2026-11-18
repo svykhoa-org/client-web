@@ -1,6 +1,7 @@
-import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, useRef, type ReactNode } from 'react'
 
 import { Button, Result, Spin } from 'antd'
+
 import {
   MediaControlBar,
   MediaController,
@@ -16,140 +17,51 @@ import {
 } from 'media-chrome/react'
 import ReactPlayer from 'react-player'
 
-import { getMediaElement, useSignedPlayback } from '@/hooks/useSignedPlayback'
+import { TamperedNotice, WatermarkOverlay } from '@/components/PlayerWatermark/PlayerWatermark'
+import {
+  type PlayerWatermark,
+  usePlayerWatermark,
+} from '@/components/PlayerWatermark/usePlayerWatermark'
+import { useSignedPlayback } from '@/hooks/useSignedPlayback'
 import { getDocumentStream } from '@/services/Document'
 
 interface WatermarkedVideoPlayerProps {
   documentId: string
 }
 
-// How often the burnt-in identity jumps to a new spot, so cropping one corner
-// cannot remove it for the whole recording.
-const OVERLAY_MOVE_INTERVAL_MS = 10_000
-const OVERLAY_GUARD_INTERVAL_MS = 3_000
-const OVERLAY_MIN_OPACITY = 0.05
-
-const randomInRange = (min: number, max: number) => min + Math.random() * (max - min)
-const randomPosition = () => ({ top: randomInRange(8, 72), left: randomInRange(4, 55) })
-
 /**
- * Plays a purchased VIDEO document. The viewer's name/email/license code is
- * rendered as a moving overlay. It is a SIBLING of <MediaController> inside a
- * wrapper that is set as the controller's fullscreenElement, because:
- *  - media-chrome fades every slotted child of <media-controller> to opacity 0
- *    while the user is idle (`userinactive`), which would hide a child overlay
- *    exactly while the video plays;
- *  - the wrapper (not the controller) is what goes fullscreen, so the sibling
- *    overlay still shows there.
- * It deters and traces leaks made through this player; it does not prevent
- * downloading (without HLS the signed mp4 URL can still be copied during its
- * TTL). Known gap: iOS
- * Safari's native <video> fullscreen bypasses DOM overlays.
+ * Plays a purchased VIDEO document with the viewer's name/email/license code as a moving
+ * overlay (usePlayerWatermark explains the layout and the tamper guard). It does not prevent
+ * downloading: the signed URL can still be copied during its TTL.
  */
 const WatermarkedVideoPlayerInner = ({ documentId }: WatermarkedVideoPlayerProps) => {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const overlayRef = useRef<HTMLDivElement>(null)
-
-  const [position, setPosition] = useState(randomPosition)
-  const [tampered, setTampered] = useState(false)
-
-  const getVideoElement = useCallback(() => getMediaElement(containerRef.current), [])
+  // Read by the lease's callbacks; set once the watermark hook below exists.
+  const watermarkRef = useRef<PlayerWatermark | null>(null)
 
   // Lease, renewal, recovery and resume; the watermark comes with the same response.
   const stream = useSignedPlayback({
     identity: documentId,
     load: () => getDocumentStream({ documentId }),
+    // Nothing resumes on its own while the player is replaced by the tamper notice.
+    isPlaybackBlocked: () => watermarkRef.current?.isTampered() ?? false,
   })
-  const { isActive } = stream
 
-  // Make the wrapper (controller + overlay) the fullscreen target, for every controller
-  // instance: an error or a retry mounts a new one.
-  // Linked from whichever ref arrives last: React attaches a child's ref before its parent's.
-  const controllerRef = useRef<HTMLElement | null>(null)
-  const linkFullscreenTarget = useCallback(() => {
-    const container = containerRef.current
-    const controller = controllerRef.current
-    if (container && controller) {
-      ;(controller as HTMLElement & { fullscreenElement: HTMLElement }).fullscreenElement =
-        container
-    }
-  }, [])
-  const attachFullscreenTarget = useCallback(
-    (controller: HTMLElement | null) => {
-      controllerRef.current = controller
-      linkFullscreenTarget()
-    },
-    [linkFullscreenTarget],
-  )
-  const attachContainer = useCallback(
-    (container: HTMLDivElement | null) => {
-      containerRef.current = container
-      linkFullscreenTarget()
-    },
-    [linkFullscreenTarget],
-  )
+  const watermark = usePlayerWatermark({
+    enabled: stream.status === 'ready' && !!stream.data && !!stream.src,
+    isActive: stream.isActive,
+    resetKey: documentId,
+  })
+  watermarkRef.current = watermark
 
-  useEffect(() => {
-    const timer = setInterval(() => setPosition(randomPosition()), OVERLAY_MOVE_INTERVAL_MS)
-    return () => clearInterval(timer)
-  }, [])
-
-  // Tamper guard: if the overlay node is removed or hidden, stop playback by
-  // unmounting the whole player (a notice replaces it). Rebuilding only the
-  // overlay via a React key would make React call removeChild on a node the
-  // user already detached and crash the page. Stops casual devtools edits only
-  // — a determined user can still bypass.
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container || stream.status !== 'ready' || tampered) return
-
-    const restore = () => {
-      getVideoElement()?.pause()
-      setTampered(true)
-    }
-    const check = () => {
-      // The lease ending removes the overlay with the player before this effect is cleaned up.
-      if (!isActive()) return
-      const overlay = overlayRef.current
-      if (!overlay || !overlay.isConnected) return restore()
-      const style = window.getComputedStyle(overlay)
-      if (
-        style.display === 'none' ||
-        style.visibility === 'hidden' ||
-        Number(style.opacity) < OVERLAY_MIN_OPACITY
-      ) {
-        restore()
-      }
-    }
-
-    const observer = new MutationObserver(check)
-    observer.observe(container, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['style', 'class', 'hidden'],
-    })
-    const timer = setInterval(check, OVERLAY_GUARD_INTERVAL_MS)
-    return () => {
-      observer.disconnect()
-      clearInterval(timer)
-    }
-  }, [stream.status, tampered, getVideoElement, isActive])
-
-  if (tampered) {
+  if (watermark.tampered) {
     return (
-      <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-neutral-10">
-        <Result
-          status="warning"
-          title="Phát hiện thay đổi giao diện trình phát"
-          subTitle="Video đã được tạm dừng. Vui lòng tải lại trình phát để tiếp tục xem."
-          extra={
-            <Button type="primary" onClick={() => setTampered(false)}>
-              Tải lại trình phát
-            </Button>
-          }
-        />
-      </div>
+      <TamperedNotice
+        onReload={() => {
+          watermark.reload()
+          // A new lease: drops renewals/recoveries still in flight and never resumes playing.
+          stream.retry()
+        }}
+      />
     )
   }
 
@@ -184,43 +96,41 @@ const WatermarkedVideoPlayerInner = ({ documentId }: WatermarkedVideoPlayerProps
 
   return (
     <div
-      ref={attachContainer}
-      className="relative overflow-hidden rounded-lg bg-neutral-10 [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:justify-center"
+      ref={watermark.attachContainer}
+      className="rounded-lg bg-neutral-10 [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:justify-center"
       onContextMenu={event => event.preventDefault()}
     >
-      <MediaController ref={attachFullscreenTarget} className="aspect-video w-full">
-        <ReactPlayer
-          controls={false}
-          slot="media"
-          src={stream.src}
-          preload="auto"
-          playsInline
-          style={{ width: '100%', height: '100%' }}
-          {...stream.mediaProps}
-        />
+      {/* The frame matches the video, so the overlay sits on the picture even in fullscreen. */}
+      <div className="relative aspect-video w-full overflow-hidden rounded-lg [:fullscreen>&]:w-[min(100vw,calc(100vh*16/9))] [:fullscreen>&]:rounded-none">
+        <MediaController ref={watermark.attachFullscreenTarget} className="h-full w-full">
+          <ReactPlayer
+            controls={false}
+            slot="media"
+            src={stream.src}
+            preload="auto"
+            playsInline
+            style={{ width: '100%', height: '100%' }}
+            {...stream.mediaProps}
+          />
 
-        <MediaControlBar>
-          <MediaPlayButton className="aspect-square" />
-          <MediaSeekBackwardButton seekOffset={10} className="aspect-square" />
-          <MediaSeekForwardButton seekOffset={10} className="aspect-square" />
-          <MediaTimeRange />
-          <MediaTimeDisplay showDuration />
-          <MediaMuteButton className="aspect-square" />
-          <MediaVolumeRange className="aspect-square" />
-          <MediaPlaybackRateButton className="aspect-square" />
-          <MediaFullscreenButton className="aspect-square" />
-        </MediaControlBar>
-      </MediaController>
-      {/* Sibling of MediaController: immune to media-chrome's idle fade. */}
-      <div
-        ref={overlayRef}
-        aria-hidden
-        className="pointer-events-none absolute z-10 select-none text-xs font-medium text-white/50 drop-shadow transition-all duration-1000"
-        style={{ top: `${position.top}%`, left: `${position.left}%` }}
-      >
-        <div>{fullName}</div>
-        <div>{email}</div>
-        <div className="font-mono tracking-widest">{code}</div>
+          <MediaControlBar>
+            <MediaPlayButton className="aspect-square" />
+            <MediaSeekBackwardButton seekOffset={10} className="aspect-square" />
+            <MediaSeekForwardButton seekOffset={10} className="aspect-square" />
+            <MediaTimeRange />
+            <MediaTimeDisplay showDuration />
+            <MediaMuteButton className="aspect-square" />
+            <MediaVolumeRange className="aspect-square" />
+            <MediaPlaybackRateButton className="aspect-square" />
+            <MediaFullscreenButton className="aspect-square" />
+          </MediaControlBar>
+        </MediaController>
+        {/* Sibling of MediaController: immune to media-chrome's idle fade. */}
+        <WatermarkOverlay overlayRef={watermark.overlayRef} position={watermark.position}>
+          <div className="truncate">{fullName}</div>
+          <div className="break-all">{email}</div>
+          <div className="truncate font-mono tracking-widest">{code}</div>
+        </WatermarkOverlay>
       </div>
     </div>
   )

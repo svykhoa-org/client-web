@@ -23,7 +23,12 @@ export function ProctoringModal({
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Bumped on every stop: a camera that is granted only after the modal closed or unmounted
+  // must be switched off, not kept running unseen.
+  const cameraGenerationRef = useRef(0)
+
   const stopCamera = useCallback(() => {
+    cameraGenerationRef.current++
     streamRef.current?.getTracks().forEach(t => t.stop())
     streamRef.current = null
   }, [])
@@ -32,7 +37,12 @@ export function ProctoringModal({
     setError(null)
     setStarting(true)
     try {
+      const generation = cameraGenerationRef.current
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      if (generation !== cameraGenerationRef.current) {
+        stream.getTracks().forEach(t => t.stop())
+        return
+      }
       streamRef.current = stream
       if (videoRef.current) {
         videoRef.current.srcObject = stream
