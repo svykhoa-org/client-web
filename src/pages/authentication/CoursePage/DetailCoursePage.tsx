@@ -16,7 +16,7 @@ import { useCourseWithCurriculum } from '@/lib/tanstack-query/hooks/useCourseQue
 import { useMyEnrollment } from '@/lib/tanstack-query/hooks/useEnrollmentQueries'
 import { CheckoutModalContent, type CheckoutData } from '@/components/payment'
 import { orderService } from '@/services/Order/checkoutCourse'
-import { waitForOrderFulfillment } from '@/services/Order/paymentStatus'
+import { getPurchaseInFlightMessage, waitForOrderFulfillment } from '@/services/Order/paymentStatus'
 import { getMyVerification } from '@/services/Verification'
 import RouteConfig from '@/constants/RouteConfig'
 
@@ -59,6 +59,11 @@ export const DetailCoursePage = () => {
       }
     },
     onError: (error: unknown) => {
+      const inFlight = getPurchaseInFlightMessage(error)
+      if (inFlight) {
+        void message.info(inFlight)
+        return
+      }
       const msg =
         error instanceof Error ? error.message : 'Không thể kết nối đến hệ thống thanh toán'
       void message.error(msg)
@@ -83,7 +88,8 @@ export const DetailCoursePage = () => {
         return
       }
       const orderId = response.data.order?.id
-      if (orderId) {
+      // Free orders are granted inside checkout; poll only if they were not.
+      if (orderId && response.data.fulfillment?.status !== 'FULFILLED') {
         try {
           const status = await waitForOrderFulfillment(orderId)
           if (status.fulfillment.status !== 'FULFILLED') {
@@ -91,10 +97,12 @@ export const DetailCoursePage = () => {
             void message.info('Đơn hàng đang được xử lý. Quyền học sẽ được cập nhật sau ít phút.')
             return
           }
-        } catch {
+        } catch (error) {
           setIsPaymentModalOpen(false)
           void message.error(
-            'Không thể xác nhận quyền học. Vui lòng kiểm tra lại lịch sử đơn hàng.',
+            error instanceof Error
+              ? error.message
+              : 'Không thể xác nhận quyền học. Vui lòng kiểm tra lại lịch sử đơn hàng.',
           )
           return
         }
@@ -107,7 +115,13 @@ export const DetailCoursePage = () => {
         navigate(RouteConfig.CourseLearningPage.getPath(data.course.id, firstLesson.id))
       }
     },
-    onError: () => {
+    onError: (error: unknown) => {
+      const inFlight = getPurchaseInFlightMessage(error)
+      if (inFlight) {
+        setIsPaymentModalOpen(false)
+        void message.info(inFlight)
+        return
+      }
       void message.error('Không thể đăng ký khoá học. Vui lòng thử lại.')
     },
   })
