@@ -26,7 +26,7 @@ import {
   getDocumentDetail,
   getDocumentDownloadUrl,
 } from '@/services/Document'
-import { waitForOrderFulfillment } from '@/services/Order/paymentStatus'
+import { getPurchaseInFlightMessage, waitForOrderFulfillment } from '@/services/Order/paymentStatus'
 import { formatCurrency } from '@/utils/currency/formatCurrency'
 import { formatFileSize } from '@/utils/file/formatFileSize'
 import { getPublicUrl } from '@/utils/getPublicUrl'
@@ -155,6 +155,11 @@ export const DocumentDetailPage = () => {
         setCheckoutData(checkoutData)
         setIsCheckoutModalOpen(true)
       } catch (nextError) {
+        const inFlight = getPurchaseInFlightMessage(nextError)
+        if (inFlight) {
+          message.info(inFlight)
+          return
+        }
         const rawMessage = nextError instanceof Error ? nextError.message : 'Thanh toán thất bại.'
         const normalizedMessage = rawMessage.toLowerCase()
 
@@ -214,7 +219,8 @@ export const DocumentDetailPage = () => {
           errorUrl: `${window.location.origin}${RoutePath.DocumentOrderErrorPage.path}`,
         })
         const orderId = checkout.order?.id
-        if (orderId) {
+        // Free orders are granted inside checkout; poll only if they were not.
+        if (orderId && checkout.fulfillment?.status !== 'FULFILLED') {
           const status = await waitForOrderFulfillment(orderId)
           if (status.fulfillment.status !== 'FULFILLED') {
             setIsCheckoutModalOpen(false)
@@ -226,6 +232,12 @@ export const DocumentDetailPage = () => {
         message.success('Đăng ký tài liệu thành công')
         await execute(document.id)
       } catch (nextError) {
+        const inFlight = getPurchaseInFlightMessage(nextError)
+        if (inFlight) {
+          setIsCheckoutModalOpen(false)
+          message.info(inFlight)
+          return
+        }
         const msg = nextError instanceof Error ? nextError.message : 'Đăng ký tài liệu thất bại.'
         message.error(msg)
       }
