@@ -25,7 +25,14 @@ import { getAuthState, useAuthStore } from '@/stores/authStore'
 // Auth endpoints return 401/403 for genuine credential / refresh-token failures, not an expired
 // access token — never run the refresh-and-retry flow for them (else a wrong-password login 401
 // would fire a spurious POST /auth/refresh with a null token → 400 refreshToken should not be empty).
-const AUTH_ENDPOINTS = ['/auth/login', '/auth/google', '/auth/refresh', '/auth/logout']
+const AUTH_ENDPOINTS = [
+  '/auth/login',
+  '/auth/google',
+  '/auth/refresh',
+  '/auth/logout',
+  // A wrong code is a 401 here, not an expired session.
+  '/auth/2fa/authenticate',
+]
 
 const REFRESH_LOCK = 'auth-refresh'
 

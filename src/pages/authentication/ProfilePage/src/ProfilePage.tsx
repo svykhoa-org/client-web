@@ -38,6 +38,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { httpClient } from '@/services/apiClient'
 import { cn } from '@/lib/utils'
 import { DocumentKind } from '@/models/Document'
+import { UserRole } from '@/models/User'
 import { FileSize } from '@/models/enum/FileSize'
 import RouteConfig from '@/constants/RouteConfig'
 import { RoutePath } from '@/routes'
@@ -49,6 +50,7 @@ import {
 import { formatFileSize } from '@/utils/file/formatFileSize'
 import { getPublicUrl } from '@/utils/getPublicUrl'
 import { DoctorVerificationSection } from './DoctorVerificationSection'
+import { TwoFactorModal } from './TwoFactorModal'
 
 import './ProfilePage.css'
 
@@ -278,7 +280,10 @@ const ProfilePage: React.FC = () => {
   const [isEditing, setIsEditing] = useState(false)
   const [fileList, setFileList] = useState<UploadFile[]>([])
   const [downloadingDocumentId, setDownloadingDocumentId] = useState<string | null>(null)
-  const [twoFA, setTwoFA] = useState(false)
+  const [twoFactorModal, setTwoFactorModal] = useState<'enable' | 'disable' | null>(null)
+  // Staff also sign in to the admin app, which has no second step yet: turning 2FA on would lock
+  // them out of it.
+  const canUseTwoFactor = !user?.role || user.role === UserRole.User
   const [loginNotif, setLoginNotif] = useState(true)
   const [studyReminder, setStudyReminder] = useState(false)
 
@@ -1050,12 +1055,17 @@ const ProfilePage: React.FC = () => {
         <SectionTitle>Bảo mật</SectionTitle>
         <div className="divide-y divide-neutral-2">
           {[
-            {
-              label: 'Xác thực 2 bước (2FA)',
-              desc: 'Thêm lớp bảo mật khi đăng nhập',
-              value: twoFA,
-              onChange: setTwoFA,
-            },
+            ...(canUseTwoFactor
+              ? [
+                  {
+                    label: 'Xác thực 2 bước (2FA)',
+                    desc: 'Yêu cầu mã từ ứng dụng xác thực mỗi lần đăng nhập',
+                    value: !!user?.isTwoFactorEnabled,
+                    onChange: (checked: boolean) =>
+                      setTwoFactorModal(checked ? 'enable' : 'disable'),
+                  },
+                ]
+              : []),
             {
               label: 'Thông báo đăng nhập mới',
               desc: 'Nhận email khi có đăng nhập từ thiết bị lạ',
@@ -1082,6 +1092,15 @@ const ProfilePage: React.FC = () => {
           ))}
         </div>
       </Section>
+
+      <TwoFactorModal
+        mode={twoFactorModal}
+        onClose={() => setTwoFactorModal(null)}
+        onChanged={enabled => {
+          if (user) setUser({ ...user, isTwoFactorEnabled: enabled })
+          void message.success(enabled ? 'Đã bật xác thực 2 bước' : 'Đã tắt xác thực 2 bước')
+        }}
+      />
     </div>
   )
 

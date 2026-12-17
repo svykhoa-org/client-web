@@ -53,19 +53,6 @@ export interface ResetPasswordRequest {
   newPassword: string
 }
 
-export interface TwoFAEnableRequest {
-  code: string
-}
-
-export interface TwoFAAuthenticateRequest {
-  code: string
-}
-
-export interface TwoFAGenerateResponse {
-  secret: string
-  qrCode: string
-}
-
 // --- API Methods ---
 
 // 1. Authentication (Core)
@@ -138,22 +125,4 @@ export const resetPassword = async (
   data: ResetPasswordRequest,
 ): Promise<SuccessResponse<{ message: string }>> => {
   return await httpClient.post<{ message: string }>('/auth/reset-password', data)
-}
-
-// 4. Two-Factor Authentication (2FA)
-
-export const generate2FA = async (): Promise<SuccessResponse<TwoFAGenerateResponse>> => {
-  return await httpClient.get<TwoFAGenerateResponse>('/auth/2fa/generate')
-}
-
-export const enable2FA = async (
-  data: TwoFAEnableRequest,
-): Promise<SuccessResponse<{ message: string }>> => {
-  return await httpClient.post<{ message: string }>('/auth/2fa/enable', data)
-}
-
-export const authenticate2FA = async (
-  data: TwoFAAuthenticateRequest,
-): Promise<SuccessResponse<AuthResponseData>> => {
-  return await httpClient.post<AuthResponseData>('/auth/2fa/authenticate', data)
 }

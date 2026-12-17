@@ -1,7 +1,10 @@
+import { useLocation, useNavigate } from 'react-router'
+
 import { GoogleLogin } from '@react-oauth/google'
 import { message } from 'antd'
 
 import { AppConfig } from '@/constants/AppConfig'
+import RouteConfig from '@/constants/RouteConfig'
 import { useAuthStore } from '@/stores/authStore'
 
 interface Props {
@@ -17,6 +20,8 @@ interface Props {
  */
 export const GoogleAuthButton = ({ onSuccess }: Props) => {
   const loginWithGoogle = useAuthStore(store => store.loginWithGoogle)
+  const navigate = useNavigate()
+  const location = useLocation()
 
   if (!AppConfig.GOOGLE_CLIENT_ID) return null
 
@@ -34,6 +39,12 @@ export const GoogleAuthButton = ({ onSuccess }: Props) => {
           }
           try {
             await loginWithGoogle(credential)
+            // An account with 2FA is not signed in yet: the login page asks for the code
+            // (keeps ?redirect so the user still lands where they were going).
+            if (useAuthStore.getState().state.isTwoFactorRequired) {
+              navigate(`${RouteConfig.LoginPage.path}${location.search}`)
+              return
+            }
             onSuccess()
           } catch (err) {
             void message.error(err instanceof Error ? err.message : 'Đăng nhập Google thất bại')
