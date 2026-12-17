@@ -3,13 +3,13 @@ import { useLocation, useNavigate } from 'react-router'
 
 import { LockOutlined, UserOutlined } from '@ant-design/icons'
 import { Alert, Button, Divider, Form, Input, Typography } from 'antd'
-import { isAxiosError } from 'axios'
 
 import authImage from '@/assets/images/auth.jpg'
 import { GoogleAuthButton, TwoFactorStep } from '@/components/auth'
 import { BRAND_NAME } from '@/constants/brand'
 import RouteConfig from '@/constants/RouteConfig'
 import { useAuth } from '@/hooks/useAuth'
+import { ApiError } from '@/services/httpClient'
 import { useAuthStore } from '@/stores/authStore'
 
 const { Title, Text } = Typography
@@ -55,8 +55,9 @@ export const LoginPage = () => {
       goToDestination()
     } catch (err) {
       console.error('Login failed:', err)
-      const status = isAxiosError(err) ? err.response?.status : undefined
-      const message: string = isAxiosError(err) ? (err.response?.data?.message ?? '') : ''
+      // The HTTP client rejects with ApiError (status + server message), not the raw axios error.
+      const status = err instanceof ApiError ? err.statusCode : undefined
+      const message = err instanceof ApiError ? err.message : ''
       if (status === 403 && message.toLowerCase().includes('verify')) {
         navigate(`${RouteConfig.VerifyEmailPage.path}?email=${encodeURIComponent(values.email)}`)
         return
