@@ -83,7 +83,7 @@ const applyAuthenticatedSession = (data: AuthResponseData) => {
 
 export const useAuthStore = create<AuthStore>()(
   persist(
-    set => ({
+    (set, get) => ({
       state: defaultAuthState,
 
       login: async (email: string, password: string) => {
@@ -250,13 +250,14 @@ export const useAuthStore = create<AuthStore>()(
       },
 
       logout: () => {
+        const accessToken = get().state.token
         const refreshToken = getRefreshToken()
 
         set({ state: { ...defaultAuthState } })
         clearTokens()
 
-        if (refreshToken) {
-          void authLogout().catch(() => undefined)
+        if (accessToken) {
+          void authLogout(accessToken, refreshToken).catch(() => undefined)
         }
       },
 
