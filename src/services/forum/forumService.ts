@@ -103,6 +103,9 @@ export const getThreadComments = async (
   return (res as SuccessResponse<ThreadCommentsResponse>).data as ThreadCommentsResponse
 }
 
+// Mirrors the server's FORUM_COMMENT_MAX_LENGTH (create/update comment DTOs).
+export const FORUM_COMMENT_MAX_LENGTH = 20000
+
 export const createComment = async (
   threadId: string,
   content: string,

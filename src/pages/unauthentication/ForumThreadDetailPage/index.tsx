@@ -6,6 +6,7 @@ import { useLayout } from '@/hooks/useLayout'
 import type { ForumComment, ForumSubCategory, ForumThread } from '@/models/Forum'
 import {
   createComment,
+  FORUM_COMMENT_MAX_LENGTH,
   getSubCategoryById,
   getThreadById,
   getThreadComments,
@@ -240,6 +241,18 @@ const ThreadArticle = ({ thread }: { thread: ForumThread }) => (
   </article>
 )
 
+// Shown only once the text nears the limit, so short comments stay uncluttered.
+const CommentLengthHint = ({ length }: { length: number }) => {
+  if (length < FORUM_COMMENT_MAX_LENGTH * 0.9) return null
+  const full = length >= FORUM_COMMENT_MAX_LENGTH
+  return (
+    <span className={`text-xs ${full ? 'text-error-5' : 'text-neutral-5'}`}>
+      {length.toLocaleString('vi-VN')} / {FORUM_COMMENT_MAX_LENGTH.toLocaleString('vi-VN')} ký tự
+      {full ? ' — đã đạt giới hạn' : ''}
+    </span>
+  )
+}
+
 // ─── reply box (inline) ─────────────────────────────────────────────────────────
 
 const ReplyBox = ({
@@ -287,6 +300,7 @@ const ReplyBox = ({
           }
         }}
         rows={2}
+        maxLength={FORUM_COMMENT_MAX_LENGTH}
         placeholder="Viết trả lời…"
         disabled={submitting}
         className="w-full resize-none rounded-lg border border-neutral-3 px-3 py-2 text-sm text-neutral-9 placeholder:text-neutral-4 focus:border-primary-5 focus:outline-none disabled:opacity-60"
@@ -306,6 +320,7 @@ const ReplyBox = ({
         >
           Hủy
         </button>
+        <CommentLengthHint length={value.length} />
       </div>
       {error && <p className="mt-1 text-xs text-error-5">{error}</p>}
     </div>
@@ -582,13 +597,17 @@ const Composer = ({
             }
           }}
           rows={3}
+          maxLength={FORUM_COMMENT_MAX_LENGTH}
           placeholder="Viết bình luận của bạn…"
           disabled={submitting}
           className="w-full resize-none pt-1 text-sm text-neutral-9 placeholder:text-neutral-4 focus:outline-none disabled:opacity-60"
         />
       </div>
       <div className="flex items-center justify-between border-t border-neutral-2 px-4 py-2.5">
-        <span className="text-xs text-neutral-4">Ctrl + Enter để gửi nhanh</span>
+        <span className="flex items-center gap-3 text-xs text-neutral-4">
+          Ctrl + Enter để gửi nhanh
+          <CommentLengthHint length={value.length} />
+        </span>
         <button
           onClick={() => void submit()}
           disabled={!value.trim() || submitting}
