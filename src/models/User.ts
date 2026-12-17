@@ -32,6 +32,7 @@ export interface User extends BaseModel {
   // Self-declared public profile text (PATCH /auth/profile).
   headline?: string | null
   bio?: string | null
+  isTwoFactorEnabled?: boolean
   stats?: UserStats
   specialization?: string
   certificates?: string[]

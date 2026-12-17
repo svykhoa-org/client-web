@@ -6,10 +6,11 @@ import { Alert, Button, Divider, Form, Input, Typography } from 'antd'
 import { isAxiosError } from 'axios'
 
 import authImage from '@/assets/images/auth.jpg'
-import { GoogleAuthButton } from '@/components/auth'
+import { GoogleAuthButton, TwoFactorStep } from '@/components/auth'
 import { BRAND_NAME } from '@/constants/brand'
 import RouteConfig from '@/constants/RouteConfig'
 import { useAuth } from '@/hooks/useAuth'
+import { useAuthStore } from '@/stores/authStore'
 
 const { Title, Text } = Typography
 
@@ -22,6 +23,9 @@ export const LoginPage = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { login } = useAuth()
+  const twoFactorPending = useAuthStore(
+    store => store.state.isTwoFactorRequired && !!store.state.tempToken,
+  )
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -30,18 +34,25 @@ export const LoginPage = () => {
   const redirect = params.get('redirect') || '/'
   const postId = params.get('postId')
 
+  // Redirect back to the original page
+  const goToDestination = () => {
+    if (postId) {
+      navigate(`/post/${postId}`)
+    } else {
+      navigate(redirect)
+    }
+  }
+
   const handleLogin = async (values: LoginFormValues) => {
     setLoading(true)
     setError(null)
     try {
       await login(values.email, values.password)
 
-      // Redirect back to the original page
-      if (postId) {
-        navigate(`/post/${postId}`)
-      } else {
-        navigate(redirect)
-      }
+      // An account with 2FA is not signed in yet; the code step below takes over.
+      if (useAuthStore.getState().state.isTwoFactorRequired) return
+
+      goToDestination()
     } catch (err) {
       console.error('Login failed:', err)
       const status = isAxiosError(err) ? err.response?.status : undefined
@@ -65,7 +76,10 @@ export const LoginPage = () => {
 
       {/* Right: form */}
       <div className="flex w-full flex-col items-center justify-center bg-white px-8 lg:w-1/2">
-        <div className="w-full max-w-md">
+        <div className={twoFactorPending ? 'w-full max-w-md' : 'hidden'}>
+          {twoFactorPending && <TwoFactorStep onSuccess={goToDestination} />}
+        </div>
+        <div className={twoFactorPending ? 'hidden' : 'w-full max-w-md'}>
           <div className="mb-8 text-center">
             <Title level={2} className="mb-1">
               Đăng nhập
@@ -144,15 +158,7 @@ export const LoginPage = () => {
             </Divider>
 
             <div className="mb-6">
-              <GoogleAuthButton
-                onSuccess={() => {
-                  if (postId) {
-                    navigate(`/post/${postId}`)
-                  } else {
-                    navigate(redirect)
-                  }
-                }}
-              />
+              <GoogleAuthButton onSuccess={goToDestination} />
             </div>
 
             <div className="text-center">

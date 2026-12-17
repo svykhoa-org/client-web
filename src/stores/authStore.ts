@@ -2,6 +2,7 @@ import { clearTokens, getRefreshToken, setAccessToken, setTokens } from '@/lib/a
 import type { User } from '@/models/User'
 import type { AuthResponseData, LoginRequest, RegisterRequest } from '@/services/auth'
 import {
+  authenticateTwoFactor,
   googleLogin as authGoogleLogin,
   login as authLogin,
   logout as authLogout,
@@ -23,6 +24,8 @@ interface AuthState {
 interface AuthActions {
   login: (email: string, password: string) => Promise<void>
   loginWithGoogle: (credential: string) => Promise<void>
+  completeTwoFactor: (code: string) => Promise<void>
+  cancelTwoFactor: () => void
   register: (data: RegisterRequest) => Promise<void>
   logout: () => void
   setToken: (token: string) => void
@@ -197,6 +200,29 @@ export const useAuthStore = create<AuthStore>()(
 
           throw error
         }
+      },
+
+      // Second step of a 2FA sign-in. A failure leaves the pending step in place so the user
+      // can retry with another code.
+      completeTwoFactor: async (code: string) => {
+        const tempToken = get().state.tempToken
+        if (!tempToken) {
+          throw new Error('Phien dang nhap 2 buoc da het han')
+        }
+
+        const data = await authenticateTwoFactor(code, tempToken)
+        set(prev => ({
+          state: {
+            ...prev.state,
+            ...applyAuthenticatedSession(data),
+            error: null,
+          },
+        }))
+      },
+
+      cancelTwoFactor: () => {
+        clearTokens()
+        set({ state: { ...defaultAuthState } })
       },
 
       register: async (payload: RegisterRequest) => {
