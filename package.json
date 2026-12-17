@@ -21,7 +21,7 @@
     "@tanstack/react-query-devtools": "^5.91.2",
     "@vidstack/react": "1.12.13",
     "antd": "^5.26.3",
-    "axios": "^1.12.2",
+    "axios": "^1.13.6",
     "canvas-confetti": "^1.9.4",
     "classnames": "^2.5.1",
     "clsx": "^2.1.1",
