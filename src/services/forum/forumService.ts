@@ -175,3 +175,36 @@ export const toggleCommentReaction = async (
     count: number
   }
 }
+
+// Author-only edits and deletes (the server checks ownership). Deleting is a
+// soft delete; a comment with replies stays as a "deleted" placeholder.
+export const updateThread = async (
+  threadId: string,
+  data: { title?: string; content?: string },
+): Promise<ForumThread> => {
+  const res = await httpClient.patch<ForumThread>(`/forum/threads/${threadId}`, data)
+  return (res as SuccessResponse<ForumThread>).data as ForumThread
+}
+
+export const deleteThread = async (threadId: string): Promise<void> => {
+  await httpClient.delete(`/forum/threads/${threadId}`)
+}
+
+export const updateComment = async (commentId: string, content: string): Promise<ForumComment> => {
+  const res = await httpClient.patch<ForumComment>(`/forum/comments/${commentId}`, { content })
+  return (res as SuccessResponse<ForumComment>).data as ForumComment
+}
+
+export const deleteComment = async (commentId: string): Promise<void> => {
+  await httpClient.delete(`/forum/comments/${commentId}`)
+}
+
+// Report a thread or comment to the moderators. Reporting the same target
+// again while the first report is open is a no-op on the server.
+export const reportForumContent = async (
+  targetType: 'thread' | 'comment',
+  targetId: string,
+  reason: string,
+): Promise<void> => {
+  await httpClient.post('/forum/reports', { targetType, targetId, reason })
+}

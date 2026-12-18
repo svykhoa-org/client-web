@@ -1,33 +1,26 @@
-import RouteConfig from '@/constants/RouteConfig'
-import { useAuth } from '@/hooks/useAuth'
 import { useForumComposerStore } from '@/stores/forumComposerStore'
 import { ChevronDown, PenSquare, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useStartNewTopic } from './useStartNewTopic'
 
 // "Thêm bài viết" button with a draft dropdown (Discourse-style). If drafts
 // exist, the caret opens a list to resume one; the main button always starts a
 // new draft (prefilled with subCategoryId when opened from a category page).
-export const NewTopicButton = ({ subCategoryId }: { subCategoryId?: string }) => {
-  const navigate = useNavigate()
-  const { isAuthenticated } = useAuth()
+export const NewTopicButton = ({
+  subCategoryId,
+  className = '',
+}: {
+  subCategoryId?: string
+  className?: string
+}) => {
   const drafts = useForumComposerStore(s => s.drafts)
-  const openNew = useForumComposerStore(s => s.openNew)
   const openDraft = useForumComposerStore(s => s.openDraft)
   const removeDraft = useForumComposerStore(s => s.removeDraft)
   const [menuOpen, setMenuOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
-  // Posting requires auth (createThread would 401 otherwise) — gate at open time.
-  const startNew = () => {
-    if (!isAuthenticated) {
-      navigate(
-        `${RouteConfig.LoginPage.path}?redirect=${encodeURIComponent(window.location.pathname)}`,
-      )
-      return
-    }
-    openNew(subCategoryId)
-  }
+  const startNewTopic = useStartNewTopic()
+  const startNew = () => startNewTopic(subCategoryId)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -39,16 +32,18 @@ export const NewTopicButton = ({ subCategoryId }: { subCategoryId?: string }) =>
   }, [menuOpen])
 
   return (
-    <div ref={ref} className="relative inline-flex">
+    <div ref={ref} className={`relative inline-flex ${className}`}>
       <button
         type="button"
         onClick={startNew}
-        className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap bg-primary-7 px-3 text-sm font-medium text-white transition-all hover:bg-primary-8 active:translate-y-px ${
+        className={`inline-flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap bg-primary-7 px-3 text-sm font-medium text-white transition-[background-color,transform] hover:bg-primary-8 active:translate-y-px ${
           drafts.length > 0 ? 'rounded-l-lg' : 'rounded-lg'
         }`}
       >
         <PenSquare className="h-3.5 w-3.5" />
-        Thêm bài viết
+        {/* Short label on phones so it fits beside the tab bar. */}
+        <span className="sm:hidden">Viết bài</span>
+        <span className="hidden sm:inline">Thêm bài viết</span>
       </button>
       {drafts.length > 0 && (
         <button
@@ -63,7 +58,7 @@ export const NewTopicButton = ({ subCategoryId }: { subCategoryId?: string }) =>
 
       {menuOpen && drafts.length > 0 && (
         <div className="absolute right-0 top-full z-40 mt-1 w-72 overflow-hidden rounded-lg border border-neutral-3 bg-white shadow-sm">
-          <div className="border-b border-neutral-2 px-3 py-2 text-xs font-semibold uppercase text-neutral-4">
+          <div className="border-b border-neutral-2 px-3 py-2 text-xs font-medium text-neutral-5">
             Bản nháp ({drafts.length})
           </div>
           <ul className="max-h-72 overflow-y-auto">
@@ -87,7 +82,7 @@ export const NewTopicButton = ({ subCategoryId }: { subCategoryId?: string }) =>
                 <button
                   type="button"
                   onClick={() => removeDraft(d.id)}
-                  className="shrink-0 rounded-lg px-2 py-1 text-xs text-neutral-4 transition-colors hover:bg-error-1 hover:text-error-5"
+                  className="shrink-0 rounded-lg px-2 py-1 text-xs text-neutral-4 transition-colors hover:bg-danger-1 hover:text-danger-6"
                 >
                   Xoá
                 </button>

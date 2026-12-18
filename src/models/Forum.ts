@@ -26,7 +26,7 @@ export interface LatestThreadPreview {
   id: string
   title: string
   lastReplyAt: string | null
-  lastReplyUser: { fullName: string; avatarUrl: string | null } | null
+  lastReplyUser: { id: string; fullName: string; avatar: string | null } | null
 }
 
 export interface SubCategoryWithPreview {
@@ -63,6 +63,8 @@ export interface ForumThread extends BaseModel {
   lastReplyUserId: string | null
   lastReplyUser?: ForumAuthor | null
   reactionCount?: number
+  // Public lists only (comments that are not deleted).
+  commentCount?: number
   hasReacted?: boolean
   acceptedCommentId?: string | null
   isSolved?: boolean
@@ -85,5 +87,7 @@ export interface ForumSubCategory {
   id: string
   name: string
   description?: string | null
-  group?: { id: string; name: string }
+  threadCount?: number
+  messageCount?: number
+  group?: { id: string; name: string } | null
 }
