@@ -95,6 +95,16 @@ export const updateProfile = async (data: UpdateProfileRequest): Promise<Success
   return await httpClient.patch<User>('/auth/profile', data)
 }
 
+// Sends the photo as-is; the server crops it to a square, re-encodes it and
+// replaces the previous upload. Returns the updated user.
+export const uploadAvatar = async (file: File): Promise<SuccessResponse<User>> => {
+  const form = new FormData()
+  form.append('file', file)
+  return await httpClient.post<User>('/auth/profile/avatar', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
 export const changePassword = async (
   data: ChangePasswordRequest,
 ): Promise<SuccessResponse<{ message: string }>> => {
