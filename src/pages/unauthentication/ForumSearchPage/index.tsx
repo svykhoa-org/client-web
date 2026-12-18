@@ -1,12 +1,14 @@
 import type { ListResponseDataV2 } from '@/common/interface/ServiceResponse'
+import { ForumBreadcrumb } from '@/components/forum/ForumBreadcrumb'
+import { ForumPagination } from '@/components/forum/ForumPagination'
+import { readPage } from '@/components/forum/readPage'
 import { AsyncLoading } from '@/components/ui/AsyncLoading'
 import RouteConfig from '@/constants/RouteConfig'
 import { useAsyncState } from '@/hooks/useAsyncState'
 import { useLayout } from '@/hooks/useLayout'
 import type { ForumThread } from '@/models/Forum'
 import { searchForumThreads } from '@/services/forum/forumService'
-import { Pagination } from 'antd'
-import { CircleAlert, ChevronLeft, FolderOpen, RefreshCw, Search, SearchX } from 'lucide-react'
+import { CircleAlert, FolderOpen, RefreshCw, Search, SearchX } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { SearchResultItem } from './SearchResultItem'
@@ -19,8 +21,7 @@ export const ForumSearchPage = () => {
   const { setLeftSidebar, setRightSidebar, setBanner } = useLayout()
   const resultsState = useAsyncState<ListResponseDataV2<ForumThread>>()
   const query = (searchParams.get('q') ?? '').trim()
-  const parsedPage = Number.parseInt(searchParams.get('page') ?? '1', 10)
-  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1
+  const page = readPage(searchParams)
   const [searchValue, setSearchValue] = useState(query)
 
   const load = useCallback(() => {
@@ -47,70 +48,56 @@ export const ForumSearchPage = () => {
     setSearchParams({ q: nextQuery })
   }
 
-  const setPage = (nextPage: number) => {
-    setSearchParams({ q: query, page: String(nextPage) })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
   const results = resultsState.state.data?.items ?? []
   const pagination = resultsState.state.data?.pagination
 
   return (
     <main className="min-h-[70vh] bg-neutral-2 pb-10">
       <div className="container mx-auto max-w-5xl px-4 pt-5">
-        <button
-          type="button"
-          onClick={() => navigate(RouteConfig.ForumPage.path)}
-          className="mb-4 flex items-center gap-1 rounded-lg py-1 text-sm font-medium text-neutral-5 transition-colors hover:text-neutral-8"
+        <ForumBreadcrumb className="mb-4" items={[{ label: 'Tìm kiếm' }]} />
+
+        <h1 className="text-xl font-semibold text-neutral-9">Tìm trong diễn đàn</h1>
+        <form
+          onSubmit={submitSearch}
+          role="search"
+          className="mt-3 flex flex-col gap-2 sm:flex-row"
         >
-          <ChevronLeft className="h-4 w-4" />
-          Diễn đàn
-        </button>
-
-        <section className="rounded-lg border border-neutral-3 bg-white p-5 sm:p-6">
-          <p className="text-sm font-semibold text-primary-7">Tìm trong diễn đàn</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-neutral-9">
-            Tìm câu hỏi và kinh nghiệm đã được chia sẻ
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-neutral-6">
-            Nhập triệu chứng, ca lâm sàng, chuyên khoa hoặc một chủ đề bạn đang quan tâm.
-          </p>
-
-          <form onSubmit={submitSearch} className="mt-5 flex flex-col gap-2 sm:flex-row">
-            <div className="flex min-w-0 flex-1 items-center rounded-lg border border-neutral-3 bg-neutral-1 px-3 transition-colors focus-within:border-primary-5 focus-within:bg-white focus-within:ring-1 focus-within:ring-primary-2">
-              <Search className="h-5 w-5 shrink-0 text-neutral-4" />
-              <input
-                value={searchValue}
-                onChange={event => setSearchValue(event.target.value)}
-                minLength={2}
-                maxLength={200}
-                placeholder="Tìm ca lâm sàng, chủ đề hoặc từ khóa chuyên môn"
-                className="h-11 min-w-0 flex-1 bg-transparent px-2 text-sm text-neutral-9 outline-none placeholder:text-neutral-5"
-                aria-label="Tìm kiếm bài viết diễn đàn"
-              />
-            </div>
-            <button
-              type="submit"
-              className="h-11 shrink-0 rounded-lg bg-primary-7 px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-8 active:translate-y-px"
-            >
-              Tìm kiếm
-            </button>
-          </form>
-        </section>
+          <div className="flex min-w-0 flex-1 items-center rounded-lg border border-neutral-3 bg-white px-3 transition-colors focus-within:border-primary-5 focus-within:ring-1 focus-within:ring-primary-2">
+            <Search className="h-4 w-4 shrink-0 text-neutral-4" />
+            <input
+              value={searchValue}
+              onChange={event => setSearchValue(event.target.value)}
+              minLength={2}
+              maxLength={200}
+              placeholder="Ca lâm sàng, chuyên khoa, thuật ngữ"
+              className="h-10 min-w-0 flex-1 bg-transparent px-2 text-sm text-neutral-9 outline-none placeholder:text-neutral-5"
+              aria-label="Tìm trong diễn đàn"
+            />
+          </div>
+          <button
+            type="submit"
+            className="h-10 shrink-0 rounded-lg bg-primary-7 px-5 text-sm font-medium text-white transition-colors hover:bg-primary-8"
+          >
+            Tìm kiếm
+          </button>
+        </form>
 
         {query.length >= 2 ? (
-          <section className="mt-7">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-sm font-medium text-neutral-5">Kết quả tìm kiếm</p>
-                <h2 className="mt-0.5 text-xl font-semibold text-neutral-9">“{query}”</h2>
-                {pagination && (
-                  <span className="mt-2 inline-flex rounded-md bg-neutral-3 px-2 py-1 text-xs font-medium text-neutral-7">
-                    {pagination.totalItems.toLocaleString('vi-VN')} kết quả
-                  </span>
-                )}
-              </div>
-            </div>
+          <section className="mt-6">
+            <p className="mb-3 text-sm text-neutral-6">
+              {pagination ? (
+                <>
+                  <span className="tabular-nums">
+                    {pagination.totalItems.toLocaleString('vi-VN')}
+                  </span>{' '}
+                  kết quả cho <span className="font-medium text-neutral-9">“{query}”</span>
+                </>
+              ) : (
+                <>
+                  Đang tìm <span className="font-medium text-neutral-9">“{query}”</span>
+                </>
+              )}
+            </p>
 
             <AsyncLoading
               loading={resultsState.state.loading}
@@ -119,7 +106,7 @@ export const ForumSearchPage = () => {
             >
               {resultsState.state.error ? (
                 <div className="rounded-lg border border-neutral-3 bg-white px-5 py-12 text-center">
-                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-error-1 text-error-3">
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-danger-1 text-danger-6">
                     <CircleAlert className="h-5 w-5" />
                   </span>
                   <p className="mt-3 text-base font-semibold text-neutral-9">
@@ -132,7 +119,7 @@ export const ForumSearchPage = () => {
                     <button
                       type="button"
                       onClick={load}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-7 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-primary-8"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-7 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-8"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       Thử lại
@@ -140,7 +127,7 @@ export const ForumSearchPage = () => {
                     <button
                       type="button"
                       onClick={() => navigate(RouteConfig.ForumPage.path)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-3 bg-white px-3.5 text-sm font-semibold text-neutral-7 transition-colors hover:bg-neutral-2"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-3 bg-white px-4 text-sm font-semibold text-neutral-7 transition-colors hover:bg-neutral-2"
                     >
                       <FolderOpen className="h-3.5 w-3.5" />
                       Xem danh mục
@@ -167,7 +154,7 @@ export const ForumSearchPage = () => {
                         <button
                           type="button"
                           onClick={() => navigate(RouteConfig.ForumPage.path)}
-                          className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-3 bg-white px-3.5 text-sm font-semibold text-neutral-7 transition-colors hover:bg-neutral-2"
+                          className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-3 bg-white px-4 text-sm font-semibold text-neutral-7 transition-colors hover:bg-neutral-2"
                         >
                           <FolderOpen className="h-3.5 w-3.5" />
                           Xem các danh mục
@@ -176,16 +163,8 @@ export const ForumSearchPage = () => {
                     )}
                   </div>
 
-                  {pagination && pagination.totalPages > 1 && (
-                    <div className="mt-7 flex justify-center">
-                      <Pagination
-                        current={page}
-                        pageSize={PAGE_SIZE}
-                        total={pagination.totalItems}
-                        showSizeChanger={false}
-                        onChange={setPage}
-                      />
-                    </div>
+                  {pagination && (
+                    <ForumPagination total={pagination.totalItems} pageSize={PAGE_SIZE} />
                   )}
                 </>
               )}

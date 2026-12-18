@@ -1,53 +1,44 @@
+import { ForumPagination } from '@/components/forum/ForumPagination'
+import { readPage } from '@/components/forum/readPage'
 import { NewTopicButton } from '@/components/forum/NewTopicButton'
+import { useScrollRestoreOnBack } from '@/hooks/useScrollRestoreOnBack'
 import { ThreadStatus, type ForumThread } from '@/models/Forum'
 import { getMyForumThreads } from '@/services/forum/forumService'
 import { FileText, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { ThreadList } from '../../SubCategoryPage/components/ThreadList'
 import { ThreadListItem } from '../../SubCategoryPage/components/ThreadListItem'
 
 const PAGE_SIZE = 20
 
 export const MyThreadList = () => {
+  const [params] = useSearchParams()
+  const page = readPage(params)
   const [threads, setThreads] = useState<ForumThread[]>([])
-  const [page, setPage] = useState(1)
-  const [hasNext, setHasNext] = useState(false)
+  const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState(false)
 
-  const loadFirst = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     setError(false)
     try {
-      const response = await getMyForumThreads({ page: 1, limit: PAGE_SIZE })
+      const response = await getMyForumThreads({ page, limit: PAGE_SIZE })
       setThreads(response.items)
-      setPage(1)
-      setHasNext(response.pagination.hasNext)
+      setTotal(response.pagination.totalItems)
     } catch {
       setError(true)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [page])
 
   useEffect(() => {
-    void loadFirst()
-  }, [loadFirst])
+    void load()
+  }, [load])
 
-  const loadMore = async () => {
-    setLoadingMore(true)
-    try {
-      const nextPage = page + 1
-      const response = await getMyForumThreads({ page: nextPage, limit: PAGE_SIZE })
-      setThreads(current => [...current, ...response.items])
-      setPage(nextPage)
-      setHasNext(response.pagination.hasNext)
-    } catch {
-      // Keep the loaded pages visible; the user can retry with the same button.
-    } finally {
-      setLoadingMore(false)
-    }
-  }
+  useScrollRestoreOnBack(!loading)
 
   if (loading) {
     return (
@@ -62,14 +53,14 @@ export const MyThreadList = () => {
   if (error) {
     return (
       <div className="rounded-lg border border-error-1 bg-white px-5 py-10 text-center">
-        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-error-1 text-error-3">
+        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-danger-1 text-danger-6">
           <RefreshCw className="h-5 w-5" />
         </span>
         <h2 className="mt-3 text-base font-semibold text-neutral-9">Chưa thể tải bài viết</h2>
         <p className="mt-1 text-sm text-neutral-5">Vui lòng thử lại sau ít phút.</p>
         <button
           type="button"
-          onClick={() => void loadFirst()}
+          onClick={() => void load()}
           className="mt-4 h-8 rounded-lg bg-primary-7 px-3 text-sm font-medium text-white transition-colors hover:bg-primary-8"
         >
           Thử lại
@@ -96,25 +87,18 @@ export const MyThreadList = () => {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {threads.map(thread => (
-        <ThreadListItem
-          key={thread.id}
-          thread={thread}
-          showStatus
-          canOpen={thread.status === ThreadStatus.Published}
-        />
-      ))}
-      {hasNext && (
-        <button
-          type="button"
-          onClick={() => void loadMore()}
-          disabled={loadingMore}
-          className="w-full rounded-lg border border-neutral-3 py-2.5 text-sm font-medium text-neutral-6 transition-colors hover:bg-neutral-1 disabled:opacity-60"
-        >
-          {loadingMore ? 'Đang tải…' : 'Xem thêm'}
-        </button>
-      )}
-    </div>
+    <>
+      <ThreadList>
+        {threads.map(thread => (
+          <ThreadListItem
+            key={thread.id}
+            thread={thread}
+            showStatus
+            canOpen={thread.status === ThreadStatus.Published}
+          />
+        ))}
+      </ThreadList>
+      <ForumPagination total={total} pageSize={PAGE_SIZE} />
+    </>
   )
 }

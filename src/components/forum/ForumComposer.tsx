@@ -190,13 +190,13 @@ export const ForumComposer = () => {
             />
           </div>
 
-          {error && <p className="text-sm text-error-5">{error}</p>}
+          {error && <p className="text-sm text-danger-6">{error}</p>}
 
           <div className="flex items-center justify-end gap-2 border-t border-neutral-2 pt-3">
             <button
               type="button"
               onClick={() => removeDraft(active.id)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-error-3 transition-colors hover:bg-error-1 active:translate-y-px"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-danger-6 transition-colors hover:bg-danger-1 active:translate-y-px"
             >
               <Trash2 className="h-4 w-4" />
               Xoá

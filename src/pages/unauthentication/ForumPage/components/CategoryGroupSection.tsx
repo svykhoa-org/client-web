@@ -15,8 +15,10 @@ export const CategoryGroupSection = ({ group }: Props) => {
 
   return (
     <div className="overflow-hidden rounded-lg border border-neutral-3">
-      <div className="border-b border-neutral-3 bg-primary-1 px-4 py-2.5">
-        <h2 className="text-sm font-bold text-primary-8">{group.name}</h2>
+      {/* Neutral group header: the accent stays for actions and selection, not
+          chrome repeated on every group. */}
+      <div className="border-b border-neutral-3 bg-neutral-1 px-4 py-2.5">
+        <h2 className="text-sm font-semibold text-neutral-9">{group.name}</h2>
       </div>
       <div className="divide-y divide-neutral-2">
         {visibleSubCategories.map(sc => (
