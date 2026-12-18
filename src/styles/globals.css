@@ -3,7 +3,6 @@
    forcing faux-bold/faux-light for every 500/600/700/300 usage. */
 
 @import 'tailwindcss';
-@import './antd.css';
 
 /* Global Styles */
 @theme {
@@ -12,19 +11,20 @@
   /* ==============================================
      PRIMARY COLORS
      ============================================== */
-  --color-primary-1: #e8f1fb; /* Lightest green - hover states, backgrounds */
-  --color-primary-2: #b8d5f1; /* Very light green - subtle backgrounds */
-  --color-primary-3: #95c0ea; /* Light green - disabled states, soft highlights */
-  --color-primary-4: #65a3e1; /* Medium light green - secondary actions */
-  --color-primary-5: #1976d2; /* Medium green - interactive elements */
-  --color-primary-6: #1976d2; /* Base primary green - main brand color */
-  --color-primary-7: #176bbf; /* Medium dark green - hover states */
-  --color-primary-8: #125495; /* Dark green - active states */
-  --color-primary-9: #0e4174; /* Darker green - text on light backgrounds */
-  --color-primary-10: #0b3258; /* Darkest green - high contrast text */
+  --color-primary-1: #e8f1fb; /* Lightest blue - hover states, selected rows */
+  --color-primary-2: #b8d5f1; /* Very light blue - subtle backgrounds */
+  --color-primary-3: #95c0ea; /* Light blue - disabled states, soft highlights */
+  --color-primary-4: #65a3e1; /* Medium light blue - hover borders */
+  --color-primary-5: #1976d2; /* Same value as primary-6 (legacy); prefer primary-6 */
+  --color-primary-6: #1976d2; /* Bright blue - focus borders, small accents on light bg */
+  --color-primary-7: #176bbf; /* BRAND primary - buttons, links, selection (antd colorPrimary) */
+  --color-primary-8: #125495; /* Hover on brand primary */
+  --color-primary-9: #0e4174; /* Pressed state, text on primary-1 */
+  --color-primary-10: #0b3258; /* Darkest blue - top bar background */
 
   /* ==============================================
-     SECONDARY COLORS
+     SECONDARY COLORS (deprecated: duplicates the primary scale;
+     use primary-* in new code)
      ============================================== */
   --color-secondary-1: #f0f9ff; /* Lightest blue - backgrounds */
   --color-secondary-2: #e0f2fe; /* Very light blue */
@@ -76,23 +76,23 @@
   /* ========================================
      ERROR COLORS
      ============================================== */
-  --color-error-1: #fff1f0;
-  --color-error-2: #ff7875;
-  --color-error-3: #f5222d;
+  --color-error-1: #fef2f2; /* = danger-1 */
+  --color-error-2: #f87171;
+  --color-error-3: #dc2626; /* = danger-6, antd colorError */
 
   /* ========================================
      SUCCESS COLORS
      ============================================== */
-  --color-success-1: #f6ffed;
-  --color-success-2: #b7eb8f;
-  --color-success-3: #52c41a;
+  --color-success-1: #f0fdf4;
+  --color-success-2: #86efac;
+  --color-success-3: #16a34a; /* antd colorSuccess */
 
   /* ========================================
      INFO COLORS
      ============================================== */
-  --color-info-1: #e6f4ff;
-  --color-info-2: #91d5ff;
-  --color-info-3: #1677ff;
+  --color-info-1: #e8f1fb; /* = primary-1 */
+  --color-info-2: #b8d5f1; /* = primary-2 */
+  --color-info-3: #176bbf; /* = primary-7, antd colorInfo */
 
   /* ========================================
      COMMON COLORS
@@ -117,10 +117,10 @@ body {
 }
 
 @utility display {
-  @apply text-[40px] leading-[48px] font-bold;
+  @apply text-[40px] leading-[48px] font-semibold;
 }
 @utility headline-1 {
-  @apply text-[32px] leading-[40px] font-bold;
+  @apply text-[32px] leading-[40px] font-semibold;
 }
 @utility headline-2 {
   @apply text-[24px] leading-[32px] font-semibold;
@@ -146,9 +146,6 @@ body {
 @utility link {
   @apply text-[16px] leading-[24px] font-semibold underline underline-offset-2;
 }
-@utility button-text {
-  @apply text-[14px] leading-[20px] font-bold tracking-wider uppercase;
-}
 
 /* ========================================
    PROSE STYLING FOR MARKDOWN
@@ -158,11 +155,11 @@ body {
 }
 
 .prose h1 {
-  @apply text-neutral-10 mt-8 mb-6 text-2xl font-bold;
+  @apply text-neutral-10 mt-8 mb-6 text-2xl font-semibold;
 }
 
 .prose h2 {
-  @apply text-neutral-10 mt-6 mb-4 text-xl font-bold;
+  @apply text-neutral-10 mt-6 mb-4 text-xl font-semibold;
 }
 
 .prose h3 {
@@ -214,7 +211,7 @@ body {
 }
 
 .prose a {
-  @apply text-primary-6 hover:text-primary-7 underline underline-offset-2;
+  @apply text-primary-7 hover:text-primary-8 underline underline-offset-2;
 }
 
 .prose strong {

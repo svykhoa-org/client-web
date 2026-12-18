@@ -1,4 +1,5 @@
 import { ForumBreadcrumb } from '@/components/forum/ForumBreadcrumb'
+import { forumGroupPath } from '@/components/forum/forumGroupLink'
 import { ForumComposer } from '@/components/forum/ForumComposer'
 import { ForumPagination } from '@/components/forum/ForumPagination'
 import { readPage } from '@/components/forum/readPage'
@@ -112,7 +113,9 @@ export const SubCategoryPage = () => {
         <ForumBreadcrumb
           className="mb-2"
           items={[
-            ...(subCategory?.group ? [{ label: subCategory.group.name }] : []),
+            ...(subCategory?.group
+              ? [{ label: subCategory.group.name, to: forumGroupPath(subCategory.group.id) }]
+              : []),
             { label: subCategory?.name ?? 'Danh mục' },
           ]}
         />
@@ -126,7 +129,7 @@ export const SubCategoryPage = () => {
               <p className="mt-1 text-sm text-neutral-6">{subCategory.description}</p>
             )}
             {subCategory && (
-              <p className="mt-1 text-xs text-neutral-5 tabular-nums">
+              <p className="mt-1 text-xs text-neutral-6 tabular-nums">
                 {(subCategory.threadCount ?? 0).toLocaleString('vi-VN')} bài viết ·{' '}
                 {(subCategory.messageCount ?? 0).toLocaleString('vi-VN')} bình luận
               </p>
@@ -141,7 +144,7 @@ export const SubCategoryPage = () => {
               options={SORT_OPTIONS}
               size="middle"
               aria-label="Sắp xếp bài viết"
-              className="w-full min-w-0 sm:w-44 [&_.ant-select-selector]:!rounded-lg"
+              className="w-full min-w-0 sm:w-44"
             />
 
             <Select
@@ -154,7 +157,7 @@ export const SubCategoryPage = () => {
               optionFilterProp="label"
               size="middle"
               aria-label="Lọc theo nhãn"
-              className="w-full min-w-0 sm:w-48 [&_.ant-select-selector]:!rounded-lg"
+              className="w-full min-w-0 sm:w-48"
             />
 
             <NewTopicButton subCategoryId={id} className="col-span-2 sm:col-span-1" />
@@ -167,7 +170,7 @@ export const SubCategoryPage = () => {
           skeleton={{ rows: 8, title: true }}
         >
           {threadsState.state.error ? (
-            <div className="rounded-lg border border-neutral-3 bg-white px-6 py-8 text-center">
+            <div className="rounded-xl border border-neutral-3 bg-white px-6 py-8 text-center">
               <p className="text-sm text-danger-6">{threadsState.state.error}</p>
               <button onClick={load} className="mt-3 text-sm text-primary-7 underline">
                 Thử lại
@@ -192,7 +195,7 @@ export const SubCategoryPage = () => {
                 </ThreadList>
               )}
               {threads.length === 0 && !threadsState.state.loading && (
-                <div className="rounded-lg border border-neutral-3 bg-white px-6 py-12 text-center">
+                <div className="rounded-xl border border-neutral-3 bg-white px-6 py-12 text-center">
                   <p className="text-sm font-medium text-neutral-8">
                     {prefixTagId
                       ? 'Không có bài viết nào với nhãn này'

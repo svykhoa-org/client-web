@@ -57,8 +57,8 @@ export const NewTopicButton = ({
       )}
 
       {menuOpen && drafts.length > 0 && (
-        <div className="absolute right-0 top-full z-40 mt-1 w-72 overflow-hidden rounded-lg border border-neutral-3 bg-white shadow-sm">
-          <div className="border-b border-neutral-2 px-3 py-2 text-xs font-medium text-neutral-5">
+        <div className="absolute right-0 top-full z-40 mt-1 w-72 overflow-hidden rounded-xl border border-neutral-3 bg-white shadow-sm">
+          <div className="border-b border-neutral-2 px-3 py-2 text-xs font-medium text-neutral-6">
             Bản nháp ({drafts.length})
           </div>
           <ul className="max-h-72 overflow-y-auto">
@@ -75,14 +75,14 @@ export const NewTopicButton = ({
                   <p className="truncate text-sm text-neutral-8">
                     {d.title.trim() || '(Chưa có tiêu đề)'}
                   </p>
-                  <p className="text-xs text-neutral-4">
+                  <p className="text-xs text-neutral-6">
                     {new Date(d.updatedAt).toLocaleString('vi-VN')}
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => removeDraft(d.id)}
-                  className="shrink-0 rounded-lg px-2 py-1 text-xs text-neutral-4 transition-colors hover:bg-danger-1 hover:text-danger-6"
+                  className="shrink-0 rounded-lg px-2 py-1 text-xs text-neutral-6 transition-colors hover:bg-danger-1 hover:text-danger-6"
                 >
                   Xoá
                 </button>

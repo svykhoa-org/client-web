@@ -32,7 +32,7 @@ export const SearchResultItem = ({ thread, query }: Props) => {
   const excerpt = content.slice(0, 220)
 
   return (
-    <article className="overflow-hidden rounded-lg border border-neutral-3 bg-white transition-colors hover:border-primary-3">
+    <article className="overflow-hidden rounded-xl border border-neutral-3 bg-white transition-colors hover:border-primary-3">
       <Link
         to={`/forum/threads/${thread.id}`}
         className="block w-full p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-3 sm:p-5"
@@ -40,7 +40,7 @@ export const SearchResultItem = ({ thread, query }: Props) => {
         <span className="flex flex-wrap items-center gap-2">
           {thread.prefixTag && <PrefixTagBadge tag={thread.prefixTag} />}
           {thread.subCategory?.name && (
-            <span className="text-xs font-medium text-neutral-5">{thread.subCategory.name}</span>
+            <span className="text-xs font-medium text-neutral-6">{thread.subCategory.name}</span>
           )}
         </span>
 
@@ -55,7 +55,7 @@ export const SearchResultItem = ({ thread, query }: Props) => {
           </span>
         )}
 
-        <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-5">
+        <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-6">
           <span>{thread.author?.fullName ?? 'Ẩn danh'}</span>
           <span className="inline-flex items-center gap-1">
             <Clock3 className="h-3.5 w-3.5" />

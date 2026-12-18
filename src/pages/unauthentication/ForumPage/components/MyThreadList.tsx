@@ -52,12 +52,12 @@ export const MyThreadList = () => {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-error-1 bg-white px-5 py-10 text-center">
+      <div className="rounded-xl border border-error-1 bg-white px-5 py-10 text-center">
         <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-danger-1 text-danger-6">
           <RefreshCw className="h-5 w-5" />
         </span>
         <h2 className="mt-3 text-base font-semibold text-neutral-9">Chưa thể tải bài viết</h2>
-        <p className="mt-1 text-sm text-neutral-5">Vui lòng thử lại sau ít phút.</p>
+        <p className="mt-1 text-sm text-neutral-6">Vui lòng thử lại sau ít phút.</p>
         <button
           type="button"
           onClick={() => void load()}
@@ -71,12 +71,12 @@ export const MyThreadList = () => {
 
   if (threads.length === 0) {
     return (
-      <div className="rounded-lg border border-neutral-3 bg-white px-5 py-10 text-center">
+      <div className="rounded-xl border border-neutral-3 bg-white px-5 py-10 text-center">
         <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-primary-1 text-primary-7">
           <FileText className="h-5 w-5" />
         </span>
         <h2 className="mt-3 text-base font-semibold text-neutral-9">Bạn chưa có bài viết nào</h2>
-        <p className="mx-auto mt-1 max-w-md text-sm text-neutral-5">
+        <p className="mx-auto mt-1 max-w-md text-sm text-neutral-6">
           Đặt câu hỏi hoặc chia sẻ kinh nghiệm chuyên môn với cộng đồng.
         </p>
         <div className="mt-4">

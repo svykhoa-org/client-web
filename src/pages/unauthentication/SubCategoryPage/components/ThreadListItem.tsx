@@ -51,7 +51,7 @@ export const ThreadListItem = ({
             </span>
           )}
           {thread.isLocked && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-neutral-2 px-1.5 py-0.5 text-xs text-neutral-5">
+            <span className="inline-flex items-center gap-1 rounded-md bg-neutral-2 px-1.5 py-0.5 text-xs text-neutral-6">
               <Lock className="h-3 w-3" />
               Đã khóa
             </span>
@@ -63,7 +63,7 @@ export const ThreadListItem = ({
         {excerpt && <p className="mt-1 line-clamp-2 text-sm text-neutral-6">{excerpt}</p>}
 
         {/* One meta line, relative time: easier to scan than two absolute dates. */}
-        <p className="mt-1 text-xs text-neutral-5 tabular-nums">
+        <p className="mt-1 text-xs text-neutral-6 tabular-nums">
           <span className="font-medium text-neutral-7">{thread.author?.fullName ?? 'Ẩn danh'}</span>
           {thread.subCategory?.name && ` · ${thread.subCategory.name}`}
           {commentCount !== undefined && (
@@ -79,7 +79,7 @@ export const ThreadListItem = ({
           <p className="text-sm font-medium text-neutral-8 tabular-nums">
             {commentCount.toLocaleString('vi-VN')}
           </p>
-          <p className="text-xs text-neutral-4">Bình luận</p>
+          <p className="text-xs text-neutral-6">Bình luận</p>
         </div>
       )}
     </>
