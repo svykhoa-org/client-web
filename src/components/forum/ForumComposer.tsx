@@ -122,7 +122,7 @@ export const ForumComposer = () => {
             type="button"
             onClick={toggleCollapse}
             aria-label={collapsed ? 'Mở rộng' : 'Thu gọn'}
-            className="rounded-lg p-2 text-neutral-5 transition-colors hover:bg-neutral-2 hover:text-neutral-8 active:translate-y-px"
+            className="rounded-lg p-2 text-neutral-6 transition-colors hover:bg-neutral-2 hover:text-neutral-8 active:translate-y-px"
           >
             {collapsed ? <Maximize2 className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
           </button>
@@ -130,7 +130,7 @@ export const ForumComposer = () => {
             type="button"
             onClick={close}
             aria-label="Đóng"
-            className="rounded-lg p-2 text-neutral-5 transition-colors hover:bg-neutral-2 hover:text-neutral-8 active:translate-y-px"
+            className="rounded-lg p-2 text-neutral-6 transition-colors hover:bg-neutral-2 hover:text-neutral-8 active:translate-y-px"
           >
             <X className="h-4 w-4" />
           </button>
@@ -146,7 +146,7 @@ export const ForumComposer = () => {
               onChange={e => saveActive({ title: e.target.value })}
               maxLength={500}
               placeholder="Tiêu đề bài viết…"
-              className="h-9 w-full rounded-lg border border-neutral-3 bg-white px-3 text-sm text-neutral-9 outline-none transition-colors placeholder:text-neutral-5 focus:border-primary-6 focus:ring-1 focus:ring-primary-3"
+              className="h-9 w-full rounded-lg border border-neutral-3 bg-white px-3 text-sm text-neutral-9 outline-none transition-colors placeholder:text-neutral-5 focus:border-primary-7 focus:ring-1 focus:ring-primary-3"
             />
           </label>
 
@@ -161,7 +161,7 @@ export const ForumComposer = () => {
                 showSearch
                 optionFilterProp="label"
                 size="middle"
-                className="w-full [&_.ant-select-selector]:!rounded-lg"
+                className="w-full"
               />
             </label>
 
@@ -176,7 +176,7 @@ export const ForumComposer = () => {
                 showSearch
                 optionFilterProp="label"
                 size="middle"
-                className="w-full [&_.ant-select-selector]:!rounded-lg"
+                className="w-full"
               />
             </label>
           </div>
@@ -205,7 +205,7 @@ export const ForumComposer = () => {
               type="button"
               onClick={() => void handleSubmit()}
               disabled={submitting}
-              className="h-10 rounded-lg bg-primary-7 px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-8 active:translate-y-px disabled:opacity-60"
+              className="h-10 rounded-lg bg-primary-7 px-5 text-sm font-medium text-white transition-colors hover:bg-primary-8 active:translate-y-px disabled:opacity-60"
             >
               {submitting ? 'Đang đăng…' : 'Đăng bài'}
             </button>

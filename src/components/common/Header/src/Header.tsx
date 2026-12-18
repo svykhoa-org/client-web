@@ -90,7 +90,7 @@ const HeaderNavMenu = ({ mode = 'horizontal', onItemClick }: HeaderNavMenuProps)
       className={cn(
         'sv-header-nav border-0 bg-transparent',
         mode === 'horizontal'
-          ? 'sv-header-nav--horizontal flex justify-start'
+          ? 'sv-header-nav--horizontal -ml-3.5! flex justify-start' // −(12px padding + 2px margin): labels align with the logo
           : 'sv-header-nav--vertical',
       )}
       theme="light"
@@ -141,7 +141,7 @@ const HeaderUserMenu = ({
           type="primary"
           size={isMobile ? 'large' : 'middle'}
           onClick={onRegister}
-          className="sv-btn-register font-semibold"
+          className="sv-btn-register font-medium"
           block={isMobile}
         >
           Đăng ký
@@ -153,35 +153,40 @@ const HeaderUserMenu = ({
   if (isMobile) {
     return (
       <div className="space-y-3">
-        <div className="flex items-center space-x-3 gap-3 rounded-lg bg-slate-50 p-3">
-          <Avatar size={40} icon={<UserOutlined />} className="bg-blue-600" />
+        <div className="flex items-center gap-3 rounded-lg bg-white p-3">
+          <Avatar
+            size={40}
+            icon={<UserOutlined />}
+            src={user?.avatarUrl}
+            className="bg-primary-9 shrink-0"
+          />
           <div>
-            <div className="font-medium text-slate-900">{displayName}</div>
-            <div className="text-sm text-slate-500">Thành viên</div>
+            <div className="font-medium text-neutral-10">{displayName}</div>
+            <div className="text-sm text-neutral-6">Thành viên</div>
           </div>
         </div>
         <div className="space-y-2">
           <Button
             type="text"
-            icon={<UserOutlined className="text-blue-600" />}
+            icon={<UserOutlined className="text-neutral-6" />}
             onClick={onProfile}
-            className="w-full justify-start  text-left hover:bg-slate-100"
+            className="w-full justify-start text-left"
           >
             <div className="w-full text-left">Thông tin cá nhân</div>
           </Button>
           <Button
             type="text"
-            icon={<BookOutlined className="text-emerald-600" />}
+            icon={<BookOutlined className="text-neutral-6" />}
             onClick={() => navigate(RouteConfig.MyCoursesPage.path)}
-            className="w-full justify-start text-left hover:bg-slate-100"
+            className="w-full justify-start text-left"
           >
             <div className="w-full text-left">Khóa học của tôi</div>
           </Button>
           <Button
             type="text"
-            icon={<LogoutOutlined className="text-red-600" />}
+            icon={<LogoutOutlined />}
             onClick={onLogout}
-            className="w-full justify-start text-left text-red-600 hover:bg-slate-100"
+            className="text-danger-6! w-full justify-start text-left"
           >
             <div className="w-full text-left">Đăng xuất</div>
           </Button>
@@ -194,8 +199,8 @@ const HeaderUserMenu = ({
     <Dropdown
       placement="bottomRight"
       trigger={['click']}
-      dropdownRender={() => (
-        <div className="shadow-primary-10/10 w-64 overflow-hidden rounded-xl border border-neutral-3 bg-white shadow-lg">
+      popupRender={() => (
+        <div className="w-64 overflow-hidden rounded-xl border border-neutral-3 bg-white shadow-md">
           {/* User info */}
           <div className="flex items-center gap-3 border-b border-neutral-2 px-4 py-3.5">
             <Avatar
@@ -205,8 +210,8 @@ const HeaderUserMenu = ({
               className="bg-primary-9 shrink-0"
             />
             <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-neutral-10">{displayName}</div>
-              <div className="truncate text-xs text-neutral-5">{user?.email || ''}</div>
+              <div className="truncate text-sm font-medium text-neutral-10">{displayName}</div>
+              <div className="truncate text-xs text-neutral-6">{user?.email || ''}</div>
             </div>
           </div>
 
@@ -225,7 +230,7 @@ const HeaderUserMenu = ({
                 onClick={item.onClick}
                 className="hover:bg-primary-1 hover:text-primary-9 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-neutral-8 transition-colors"
               >
-                <span className="text-base text-neutral-5">{item.icon}</span>
+                <span className="text-base text-neutral-6">{item.icon}</span>
                 {item.label}
               </button>
             ))}
@@ -234,7 +239,7 @@ const HeaderUserMenu = ({
 
             <button
               onClick={onLogout}
-              className="text-error-3 hover:bg-error-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors"
+              className="text-danger-6 hover:bg-danger-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors"
             >
               <span className="text-base">
                 <LogoutOutlined />
@@ -247,12 +252,12 @@ const HeaderUserMenu = ({
     >
       <button
         type="button"
-        className="sv-user-btn hover:border-primary-4 flex h-9 items-center gap-2 rounded-full border border-neutral-3 bg-white pl-1 pr-3 transition-all"
+        className="flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 transition-colors hover:bg-neutral-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-6/40"
         aria-label="Mở menu tài khoản"
       >
         <Avatar size={28} icon={<UserOutlined />} src={user?.avatarUrl} className="bg-primary-9" />
-        <span className="max-w-24 truncate text-sm font-medium text-neutral-8">{displayName}</span>
-        <DownOutlined className="text-[10px] text-neutral-5" />
+        <span className="max-w-40 truncate text-sm font-medium text-neutral-9">{displayName}</span>
+        <DownOutlined className="text-[10px] text-neutral-6" />
       </button>
     </Dropdown>
   )
@@ -268,17 +273,13 @@ const HeaderLogo = ({ onClick, src }: HeaderLogoProps) => {
     <button
       type="button"
       className={cn(
-        'flex items-center gap-3 rounded-md transition-all duration-200 hover:opacity-80',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60',
+        'flex items-center rounded-lg transition-opacity hover:opacity-80',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-6/40',
       )}
       onClick={onClick}
       aria-label="Về trang chủ"
     >
-      <img
-        src={src}
-        alt={BRAND_NAME}
-        className="h-8 w-auto origin-left scale-[1.5] rounded-xl object-contain"
-      />
+      <img src={src} alt={BRAND_NAME} className="h-11 w-auto object-contain" />
     </button>
   )
 }
@@ -341,11 +342,11 @@ const Header = () => {
           language (scrolls away, not sticky). All contact/social fields are
           conditional: they appear once configured in admin site settings. */}
       <div className="bg-primary-10 text-neutral-3 w-full">
-        <div className="w-full px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto px-4">
           <div className="flex h-9 items-center justify-between gap-4 text-xs">
             {/* Left — tagline + contact */}
             <div className="flex min-w-0 items-center gap-3">
-              <span className="text-accent-3 truncate font-medium">
+              <span className="truncate font-medium text-neutral-2">
                 {settings.tagline || FALLBACK_TAGLINE}
               </span>
               {settings.contactPhone && (
@@ -355,7 +356,7 @@ const Header = () => {
                     href={`tel:${settings.contactPhone.replace(/\s/g, '')}`}
                     className="hidden items-center gap-1.5 transition-colors hover:text-white sm:flex"
                   >
-                    <PhoneOutlined className="text-accent-3" />
+                    <PhoneOutlined className="text-neutral-4" />
                     <strong className="font-medium text-white">{settings.contactPhone}</strong>
                   </a>
                 </>
@@ -365,7 +366,7 @@ const Header = () => {
                   href={`mailto:${settings.contactEmail}`}
                   className="hidden items-center gap-1.5 transition-colors hover:text-white lg:flex"
                 >
-                  <MailOutlined className="text-accent-3" />
+                  <MailOutlined className="text-neutral-4" />
                   {settings.contactEmail}
                 </a>
               )}
@@ -430,14 +431,11 @@ const Header = () => {
         </div>
       </div>
 
-      <header
-        className={cn(
-          'sv-header sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 shadow-sm',
-        )}
-      >
+      {/* `sv-header` is a hook, not a style: ForumPage measures it to stick its toolbar below. */}
+      <header className={cn('sv-header sticky top-0 z-50 border-b border-neutral-3 bg-white')}>
         {/* Full-width, two-tier header (plan 0014 + feedback):
           row 1 = logo · search (grows) · user; row 2 = nav (left-aligned). */}
-        <div className="w-full px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto px-4">
           <div className="flex h-14 items-center gap-4">
             {/* Left — logo (flex-1 mirrors the right so the search stays centered) */}
             <div className="flex flex-1 items-center">
@@ -467,10 +465,10 @@ const Header = () => {
               <div className="md:hidden">
                 <Button
                   type="text"
-                  icon={<MenuOutlined className="text-slate-600" />}
+                  icon={<MenuOutlined className="text-neutral-7" />}
                   onClick={toggleMobileMenu}
                   aria-label="Mở menu điều hướng"
-                  className="rounded-md p-2 text-slate-700 hover:bg-slate-100"
+                  className="p-2"
                 />
               </div>
             </div>
@@ -494,15 +492,15 @@ const Header = () => {
           open={isMobileMenuOpen}
           width={280}
           className="sv-header__drawer md:hidden"
-          closeIcon={<CloseOutlined className="text-slate-600" />}
-          bodyStyle={{ padding: 0 }}
+          closeIcon={<CloseOutlined className="text-neutral-7" />}
+          styles={{ body: { padding: 0 } }}
         >
           <div className="flex h-full flex-col">
             <div className="flex-1 py-4">
               <HeaderNavMenu mode="vertical" onItemClick={toggleMobileMenu} />
             </div>
 
-            <div className="border-t border-gray-100 bg-gray-50 p-4">
+            <div className="border-t border-neutral-3 bg-neutral-1 p-4">
               <HeaderUserMenu
                 isAuthenticated={isAuthenticated}
                 user={user}

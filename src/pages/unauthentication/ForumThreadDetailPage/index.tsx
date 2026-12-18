@@ -2,6 +2,7 @@ import { ClampedHtml } from '@/components/forum/ClampedHtml'
 import { ForumAvatar as Avatar } from '@/components/forum/ForumAvatar'
 import { ForumActionMenu, type ForumAction } from '@/components/forum/ForumActionMenu'
 import { ForumBreadcrumb } from '@/components/forum/ForumBreadcrumb'
+import { forumGroupPath } from '@/components/forum/forumGroupLink'
 import { ReportDialog } from '@/components/forum/ReportDialog'
 import Editor from '@/components/ui/Editor'
 // Same editor styling as the composer, for the edit-post modal.
@@ -162,7 +163,7 @@ const ReactionBar = ({ thread }: { thread: ForumThread }) => {
         disabled={busy}
         className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
           reacted
-            ? 'border-primary-6 bg-primary-1 text-primary-7'
+            ? 'border-primary-7 bg-primary-1 text-primary-7'
             : 'border-neutral-3 text-neutral-6 hover:bg-neutral-1'
         }`}
       >
@@ -271,7 +272,7 @@ const ThreadArticle = ({
         {thread.isLocked && (
           <Lock
             aria-label="Chủ đề đã khóa"
-            className="mr-2 inline-block h-5 w-5 align-[-0.1em] text-neutral-5 sm:h-6 sm:w-6"
+            className="mr-2 inline-block h-5 w-5 align-[-0.1em] text-neutral-6 sm:h-6 sm:w-6"
           />
         )}
         {thread.title}
@@ -284,7 +285,7 @@ const ThreadArticle = ({
             {thread.author?.fullName ?? 'Ẩn danh'}
           </p>
           {/* Wraps between groups, never inside one ("14:21 10/12/2026" stays whole). */}
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-neutral-4 tabular-nums">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-neutral-6 tabular-nums">
             <span className="whitespace-nowrap">{formatForumDateTime(thread.createdAt)}</span>
             <span aria-hidden>·</span>
             <span className="flex items-center gap-1 whitespace-nowrap">
@@ -393,13 +394,15 @@ const EditThreadModal = ({
       okButtonProps={{ disabled: !title.trim() }}
       width={760}
       destroyOnHidden
+      // Long posts scroll inside the body so Lưu/Huỷ stay on screen.
+      styles={{ body: { maxHeight: 'calc(100vh - 260px)', overflowY: 'auto' } }}
     >
       <input
         value={title}
         onChange={event => setTitle(event.target.value)}
         maxLength={500}
         aria-label="Tiêu đề"
-        className="mb-3 w-full rounded-lg border border-neutral-3 px-3 py-2 text-base font-semibold text-neutral-9 outline-none focus:border-primary-5"
+        className="mb-3 w-full rounded-lg border border-neutral-3 px-3 py-2 text-base font-semibold text-neutral-9 outline-none focus:border-primary-7"
       />
       <div
         className="forum-composer-editor"
@@ -426,7 +429,7 @@ const CommentLengthHint = ({ length }: { length: number }) => {
   if (length < FORUM_COMMENT_MAX_LENGTH * 0.9) return null
   const full = length >= FORUM_COMMENT_MAX_LENGTH
   return (
-    <span className={`text-xs ${full ? 'text-danger-6' : 'text-neutral-5'}`}>
+    <span className={`text-xs ${full ? 'text-danger-6' : 'text-neutral-6'}`}>
       {length.toLocaleString('vi-VN')} / {FORUM_COMMENT_MAX_LENGTH.toLocaleString('vi-VN')} ký tự
       {full ? ' — đã đạt giới hạn' : ''}
     </span>
@@ -483,20 +486,20 @@ const ReplyBox = ({
         maxLength={FORUM_COMMENT_MAX_LENGTH}
         placeholder="Viết trả lời…"
         disabled={submitting}
-        className="w-full resize-none rounded-lg border border-neutral-3 px-3 py-2 text-sm text-neutral-9 placeholder:text-neutral-4 focus:border-primary-5 focus:outline-none disabled:opacity-60"
+        className="w-full resize-none rounded-lg border border-neutral-3 px-3 py-2 text-sm text-neutral-9 placeholder:text-neutral-4 focus:border-primary-7 focus:outline-none disabled:opacity-60"
       />
       <div className="mt-2 flex items-center gap-2">
         <button
           onClick={() => void submit()}
           disabled={!value.trim() || submitting}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary-6 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-7 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary-7 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-8 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send className="h-3.5 w-3.5" />
           Trả lời
         </button>
         <button
           onClick={onCancel}
-          className="rounded-lg px-3 py-1.5 text-sm text-neutral-5 transition-colors hover:text-neutral-8"
+          className="rounded-lg px-3 py-1.5 text-sm text-neutral-6 transition-colors hover:text-neutral-8"
         >
           Hủy
         </button>
@@ -660,17 +663,17 @@ const CommentNode = ({
         <div className="min-w-0 flex-1">
           {comment.isDeleted ? (
             // Soft-deleted comment kept only to preserve the reply thread below it.
-            <p className="py-1 text-sm text-neutral-4">Bình luận đã bị xoá</p>
+            <p className="py-1 text-sm text-neutral-6">Bình luận đã bị xoá</p>
           ) : (
             <>
               <div className="mb-1 flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-neutral-8">
                   {comment.author?.fullName ?? 'Ẩn danh'}
                 </span>
-                <span className="text-xs text-neutral-4">
+                <span className="text-xs text-neutral-6">
                   {formatForumRelative(comment.createdAt)}
                 </span>
-                {comment.isEdited && <span className="text-xs text-neutral-4">(đã sửa)</span>}
+                {comment.isEdited && <span className="text-xs text-neutral-6">(đã sửa)</span>}
                 {isAccepted && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-white px-1.5 py-0.5 text-xs font-medium text-neutral-8">
                     <CheckCircle2 className="h-3.5 w-3.5 text-success-3" />
@@ -695,7 +698,7 @@ const CommentNode = ({
                     rows={4}
                     autoFocus
                     aria-label="Sửa bình luận"
-                    className="w-full resize-y rounded-lg border border-neutral-3 px-3 py-2 text-sm text-neutral-8 outline-none focus:border-primary-5"
+                    className="w-full resize-y rounded-lg border border-neutral-3 px-3 py-2 text-sm text-neutral-8 outline-none focus:border-primary-7"
                   />
                   <div className="mt-2 flex justify-end gap-2">
                     <button
@@ -709,7 +712,7 @@ const CommentNode = ({
                       type="button"
                       onClick={() => void saveEdit()}
                       disabled={!editValue.trim() || savingEdit}
-                      className="rounded-lg bg-primary-6 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-7 disabled:opacity-50"
+                      className="rounded-lg bg-primary-7 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-8 disabled:opacity-50"
                     >
                       {savingEdit ? 'Đang lưu…' : 'Lưu'}
                     </button>
@@ -728,7 +731,7 @@ const CommentNode = ({
                   onClick={handleLike}
                   disabled={reactBusy}
                   className={`flex items-center gap-1 text-xs transition-colors disabled:opacity-60 ${
-                    reacted ? 'font-medium text-primary-6' : 'text-neutral-5 hover:text-neutral-8'
+                    reacted ? 'font-medium text-primary-7' : 'text-neutral-6 hover:text-neutral-8'
                   }`}
                 >
                   <ThumbsUp className="h-3.5 w-3.5" />
@@ -736,7 +739,7 @@ const CommentNode = ({
                 </button>
                 <button
                   onClick={handleReplyClick}
-                  className="flex items-center gap-1 text-xs text-neutral-5 transition-colors hover:text-neutral-8"
+                  className="flex items-center gap-1 text-xs text-neutral-6 transition-colors hover:text-neutral-8"
                 >
                   <MessageSquare className="h-3.5 w-3.5" />
                   Trả lời
@@ -744,7 +747,7 @@ const CommentNode = ({
                 {canAccept && (
                   <button
                     onClick={() => onAccept(isAccepted ? null : comment.id)}
-                    className="flex items-center gap-1 text-xs text-neutral-5 transition-colors hover:text-neutral-8"
+                    className="flex items-center gap-1 text-xs text-neutral-6 transition-colors hover:text-neutral-8"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {isAccepted ? 'Bỏ chọn câu trả lời' : 'Chọn làm câu trả lời'}
@@ -795,7 +798,7 @@ const CommentNode = ({
               {!autoOpen && (
                 <button
                   onClick={() => onToggleExpand(comment.id)}
-                  className="flex items-center gap-1.5 rounded-lg py-2 text-xs font-medium text-neutral-5 transition-colors hover:text-neutral-8"
+                  className="flex items-center gap-1.5 rounded-lg py-2 text-xs font-medium text-neutral-6 transition-colors hover:text-neutral-8"
                 >
                   Ẩn phản hồi
                 </button>
@@ -849,7 +852,7 @@ const AcceptedAnswer = ({ comment }: { comment: ForumComment }) => (
     <div className="mb-2 flex flex-wrap items-center gap-2">
       <CheckCircle2 className="h-4 w-4 text-success-3" />
       <span className="text-sm font-semibold text-neutral-9">Câu trả lời được chấp nhận</span>
-      <span className="text-xs text-neutral-5">
+      <span className="text-xs text-neutral-6">
         {comment.author?.fullName ?? 'Ẩn danh'} · {formatForumRelative(comment.createdAt)}
       </span>
     </div>
@@ -915,7 +918,7 @@ const Composer = ({
 
   if (locked) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-neutral-3 bg-neutral-1 px-5 py-3 text-sm text-neutral-5">
+      <div className="flex items-center gap-2 rounded-xl border border-neutral-3 bg-neutral-1 px-5 py-3 text-sm text-neutral-6">
         <Lock className="h-4 w-4 shrink-0" />
         Chủ đề này đã bị khóa — không thể bình luận thêm.
       </div>
@@ -931,7 +934,7 @@ const Composer = ({
         </p>
         <button
           onClick={() => navigate(loginRedirect())}
-          className="rounded-lg bg-primary-6 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-7"
+          className="rounded-lg bg-primary-7 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-8"
         >
           Đăng nhập để bình luận
         </button>
@@ -964,7 +967,7 @@ const Composer = ({
         />
       </div>
       <div className="flex items-center justify-between border-t border-neutral-2 px-4 py-2.5">
-        <span className="flex items-center gap-3 text-xs text-neutral-4">
+        <span className="flex items-center gap-3 text-xs text-neutral-6">
           <span className="hidden items-center gap-1 sm:inline-flex">
             <kbd className={KEYCAP}>{SUBMIT_MODIFIER}</kbd>
             <kbd className={KEYCAP}>Enter</kbd>
@@ -975,7 +978,7 @@ const Composer = ({
         <button
           onClick={() => void submit()}
           disabled={!value.trim() || submitting}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary-6 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-7 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary-7 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-8 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? (
             <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -1134,7 +1137,7 @@ const RepliesSection = ({ thread }: { thread: ForumThread }) => {
 
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-neutral-9">
-          Bình luận <span className="font-normal text-neutral-4 tabular-nums">{totalComments}</span>
+          Bình luận <span className="font-normal text-neutral-6 tabular-nums">{totalComments}</span>
         </h2>
         {!thread.isLocked && comments.length > 0 && (
           <button
@@ -1179,7 +1182,7 @@ const RepliesSection = ({ thread }: { thread: ForumThread }) => {
         <div className="py-8 text-center">
           <MessageSquare className="mx-auto mb-3 h-10 w-10 text-neutral-3" />
           <p className="mb-1 text-sm font-semibold text-neutral-6">Chưa có bình luận nào</p>
-          <p className="text-xs text-neutral-4">Hãy là người đầu tiên chia sẻ ý kiến</p>
+          <p className="text-xs text-neutral-6">Hãy là người đầu tiên chia sẻ ý kiến</p>
         </div>
       ) : (
         <div className="mt-2">
@@ -1285,7 +1288,7 @@ export const ForumThreadDetailPage = () => {
           >
             {threadState.state.error ? (
               <div className={`rounded-xl bg-white px-6 py-14 text-center ${SOFT_SHADOW}`}>
-                <p className="mb-3 text-sm text-neutral-5">{threadState.state.error}</p>
+                <p className="mb-3 text-sm text-neutral-6">{threadState.state.error}</p>
                 <button
                   onClick={() => navigate(RouteConfig.ForumPage.path)}
                   className="text-sm text-primary-7 underline transition-colors hover:text-primary-8"
@@ -1302,7 +1305,14 @@ export const ForumThreadDetailPage = () => {
                     thread.subCategoryId,
                   )}
                   items={[
-                    ...(subCategory?.group ? [{ label: subCategory.group.name }] : []),
+                    ...(subCategory?.group
+                      ? [
+                          {
+                            label: subCategory.group.name,
+                            to: forumGroupPath(subCategory.group.id),
+                          },
+                        ]
+                      : []),
                     {
                       label: subCategory?.name ?? thread.subCategory?.name ?? 'Danh mục',
                       to: RouteConfig.ForumSubCategoryPage.path.replace(

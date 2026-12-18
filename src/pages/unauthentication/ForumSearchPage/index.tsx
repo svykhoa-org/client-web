@@ -62,8 +62,8 @@ export const ForumSearchPage = () => {
           role="search"
           className="mt-3 flex flex-col gap-2 sm:flex-row"
         >
-          <div className="flex min-w-0 flex-1 items-center rounded-lg border border-neutral-3 bg-white px-3 transition-colors focus-within:border-primary-5 focus-within:ring-1 focus-within:ring-primary-2">
-            <Search className="h-4 w-4 shrink-0 text-neutral-4" />
+          <div className="flex min-w-0 flex-1 items-center rounded-lg border border-neutral-4 bg-white px-3 transition-colors hover:border-primary-4 focus-within:border-primary-7">
+            <Search className="h-4 w-4 shrink-0 text-neutral-6" />
             <input
               value={searchValue}
               onChange={event => setSearchValue(event.target.value)}
@@ -105,21 +105,21 @@ export const ForumSearchPage = () => {
               skeleton={{ rows: 8, title: true }}
             >
               {resultsState.state.error ? (
-                <div className="rounded-lg border border-neutral-3 bg-white px-5 py-12 text-center">
+                <div className="rounded-xl border border-neutral-3 bg-white px-5 py-12 text-center">
                   <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-danger-1 text-danger-6">
                     <CircleAlert className="h-5 w-5" />
                   </span>
                   <p className="mt-3 text-base font-semibold text-neutral-9">
                     Không thể tìm kiếm lúc này
                   </p>
-                  <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-neutral-5">
+                  <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-neutral-6">
                     Kết nối đến máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.
                   </p>
                   <div className="mt-5 flex flex-wrap justify-center gap-2">
                     <button
                       type="button"
                       onClick={load}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-7 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-8"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-7 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-8"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       Thử lại
@@ -141,14 +141,14 @@ export const ForumSearchPage = () => {
                       <SearchResultItem key={thread.id} thread={thread} query={query} />
                     ))}
                     {results.length === 0 && !resultsState.state.loading && (
-                      <div className="rounded-lg border border-neutral-3 bg-white px-5 py-12 text-center">
-                        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-neutral-2 text-neutral-5">
+                      <div className="rounded-xl border border-neutral-3 bg-white px-5 py-12 text-center">
+                        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-neutral-2 text-neutral-6">
                           <SearchX className="h-5 w-5" />
                         </span>
                         <p className="mt-3 text-sm font-semibold text-neutral-8">
                           Chưa tìm thấy bài viết phù hợp
                         </p>
-                        <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-neutral-5">
+                        <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-neutral-6">
                           Hãy thử từ khóa ngắn hơn, tên chuyên khoa hoặc một thuật ngữ liên quan.
                         </p>
                         <button
@@ -171,8 +171,8 @@ export const ForumSearchPage = () => {
             </AsyncLoading>
           </section>
         ) : (
-          <section className="mt-6 rounded-lg border border-dashed border-neutral-4 bg-white/60 px-5 py-10 text-center">
-            <Search className="mx-auto h-6 w-6 text-neutral-4" />
+          <section className="mt-6 rounded-xl border border-dashed border-neutral-4 bg-white/60 px-5 py-10 text-center">
+            <Search className="mx-auto h-6 w-6 text-neutral-6" />
             <p className="mt-2 text-sm font-medium text-neutral-7">
               Nhập ít nhất 2 ký tự để bắt đầu tìm kiếm
             </p>

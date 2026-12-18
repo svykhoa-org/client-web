@@ -21,18 +21,18 @@ export const ForumSidebar = ({ groups }: { groups: ForumCategoryGroup[] }) => {
 
   return (
     <aside className="flex flex-col gap-4">
-      <section className="rounded-lg border border-neutral-3 bg-white p-4">
+      <section className="rounded-xl border border-neutral-3 bg-white p-4">
         <h2 className="text-sm font-semibold text-neutral-9">Diễn đàn</h2>
         <dl className="mt-3 grid grid-cols-2 gap-3">
           <div>
-            <dt className="text-xs text-neutral-5">Bài viết</dt>
-            <dd className="text-lg font-semibold text-neutral-9 tabular-nums">
+            <dt className="text-xs text-neutral-6">Bài viết</dt>
+            <dd className="text-lg font-medium text-neutral-9 tabular-nums">
               {totalThreads.toLocaleString('vi-VN')}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-neutral-5">Bình luận</dt>
-            <dd className="text-lg font-semibold text-neutral-9 tabular-nums">
+            <dt className="text-xs text-neutral-6">Bình luận</dt>
+            <dd className="text-lg font-medium text-neutral-9 tabular-nums">
               {totalComments.toLocaleString('vi-VN')}
             </dd>
           </div>
@@ -40,7 +40,7 @@ export const ForumSidebar = ({ groups }: { groups: ForumCategoryGroup[] }) => {
       </section>
 
       {recent.length > 0 && (
-        <section className="rounded-lg border border-neutral-3 bg-white p-4">
+        <section className="rounded-xl border border-neutral-3 bg-white p-4">
           <h2 className="text-sm font-semibold text-neutral-9">Hoạt động mới</h2>
           <ul className="mt-2 divide-y divide-neutral-2">
             {recent.map(item => (
@@ -51,7 +51,7 @@ export const ForumSidebar = ({ groups }: { groups: ForumCategoryGroup[] }) => {
                 >
                   {item.title}
                 </Link>
-                <p className="mt-0.5 line-clamp-1 text-xs text-neutral-5">
+                <p className="mt-0.5 line-clamp-1 text-xs text-neutral-6">
                   {item.category} · {formatForumRelative(item.lastReplyAt!)}
                 </p>
               </li>

@@ -53,7 +53,7 @@ export const GlobalThreadList = ({ sort }: { sort: 'hot' | 'new' }) => {
 
   if (threads.length === 0) {
     return (
-      <p className="rounded-lg border border-neutral-3 bg-white px-4 py-10 text-center text-sm text-neutral-4">
+      <p className="rounded-xl border border-neutral-3 bg-white px-4 py-10 text-center text-sm text-neutral-6">
         Chưa có bài viết nào.
       </p>
     )

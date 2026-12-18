@@ -27,7 +27,7 @@ export const ForumActionMenu = ({ actions, label }: { actions: ForumAction[]; la
       <button
         type="button"
         aria-label={label}
-        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-neutral-5 transition-colors hover:bg-neutral-2 hover:text-neutral-8"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-neutral-6 transition-colors hover:bg-neutral-2 hover:text-neutral-8"
       >
         <MoreHorizontal className="h-4 w-4" />
       </button>

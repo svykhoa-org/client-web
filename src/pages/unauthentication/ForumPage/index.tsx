@@ -6,8 +6,8 @@ import { useLayout } from '@/hooks/useLayout'
 import type { ForumCategoryGroup } from '@/models/Forum'
 import { getForumHomepage } from '@/services/forum/forumService'
 import { Clock, FileText, Flame, LayoutGrid, Search } from 'lucide-react'
-import { type FormEvent, useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useScrollRestoreOnBack } from '@/hooks/useScrollRestoreOnBack'
 import { CategoryGroupSection } from './components/CategoryGroupSection'
 import { ForumSidebar } from './components/ForumSidebar'
@@ -60,20 +60,20 @@ const ForumHero = () => {
         <form
           onSubmit={handleSearch}
           role="search"
-          className="flex w-full items-center gap-2 rounded-lg border border-neutral-3 bg-neutral-1 p-1 transition-colors focus-within:border-primary-5 focus-within:bg-white lg:max-w-md"
+          className="flex h-10 w-full items-center rounded-lg border border-neutral-4 bg-white transition-colors hover:border-primary-4 focus-within:border-primary-7 lg:max-w-md"
         >
-          <Search className="ml-2 h-4 w-4 shrink-0 text-neutral-5" />
+          <Search className="ml-4 h-4 w-4 shrink-0 text-neutral-6" />
           <input
             name="q"
             minLength={2}
             maxLength={200}
             placeholder="Tìm trong diễn đàn"
-            className="min-w-0 flex-1 bg-transparent px-1 py-1.5 text-sm text-neutral-9 outline-none placeholder:text-neutral-5"
+            className="min-w-0 flex-1 bg-transparent px-2 text-sm text-neutral-9 outline-none placeholder:text-neutral-5"
             aria-label="Tìm trong diễn đàn"
           />
           <button
             type="submit"
-            className="h-8 shrink-0 rounded-lg bg-primary-7 px-3 text-sm font-medium text-white transition-colors hover:bg-primary-8"
+            className="m-1 h-8 shrink-0 rounded-md bg-primary-7 px-3 text-sm font-medium text-white transition-[background-color,transform] hover:bg-primary-8 active:scale-[0.98]"
           >
             Tìm
           </button>
@@ -111,6 +111,7 @@ export const ForumPage = () => {
     setSearchParams(next === 'categories' ? {} : { tab: next }, { replace })
   const visibleTabs = isAuthenticated ? [...TABS, MY_POSTS_TAB] : TABS
   const headerHeight = useStickyHeaderHeight()
+  const toolbarRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     void forumState.execute(() => getForumHomepage().then(data => data))
@@ -134,12 +135,36 @@ export const ForumPage = () => {
 
   useScrollRestoreOnBack(tab === 'categories' && !forumState.state.loading)
 
+  // The group crumb links to /forum#group-<id>. The groups render after the
+  // fetch, so the browser's own jump to the anchor finds nothing: scroll once
+  // they are in, clearing the sticky header and the tab bar.
+  const { hash } = useLocation()
+  const groupsReady = tab === 'categories' && !!forumState.state.data
+  const scrolledHash = useRef('')
+  useEffect(() => {
+    // Wait for the header to be measured, and jump once per hash so a later
+    // re-render never pulls the reader back. Instant, not smooth: a smooth
+    // scroll is cancelled by the browser restoring the position on reload.
+    if (!groupsReady || !headerHeight || !hash.startsWith('#group-')) return
+    if (scrolledHash.current === hash) return
+    const target = document.getElementById(hash.slice(1))
+    if (!target) return
+    scrolledHash.current = hash
+    const toolbar = toolbarRef.current?.offsetHeight ?? 0
+    const top = target.getBoundingClientRect().top + window.scrollY - headerHeight - toolbar - 16
+    window.scrollTo({ top })
+  }, [groupsReady, hash, headerHeight])
+
   return (
     <div className="bg-neutral-2 pb-8">
       <div className="container mx-auto px-4">
         {/* Toolbar sticks under the global header so tabs and "new topic" stay
             within reach on long lists. */}
-        <div className="sticky z-30 -mx-4 mb-4 bg-neutral-2 px-4" style={{ top: headerHeight }}>
+        <div
+          ref={toolbarRef}
+          className="sticky z-30 -mx-4 mb-4 bg-neutral-2 px-4"
+          style={{ top: headerHeight }}
+        >
           <div className="flex items-center justify-between gap-2 border-b border-neutral-3">
             {/* Phones: the tab bar scrolls sideways instead of wrapping labels. */}
             <div className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -149,10 +174,11 @@ export const ForumPage = () => {
                   type="button"
                   aria-pressed={tab === key}
                   onClick={() => setTab(key)}
-                  className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors sm:px-4 ${
+                  // Active tab: the same short 20px bar the header nav uses (Header.css).
+                  className={`relative flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors after:absolute after:-bottom-px after:left-1/2 after:h-0.5 after:w-5 after:-translate-x-1/2 after:rounded-full sm:px-4 ${
                     tab === key
-                      ? 'border-primary-7 text-primary-7'
-                      : 'border-transparent text-neutral-5 hover:text-neutral-8'
+                      ? 'text-primary-7 after:bg-primary-7'
+                      : 'text-neutral-7 after:bg-transparent hover:text-neutral-10'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -175,7 +201,7 @@ export const ForumPage = () => {
                 skeleton={{ rows: 6, title: true }}
               >
                 {forumState.state.error ? (
-                  <div className="rounded-lg border border-neutral-3 bg-white px-6 py-8 text-center">
+                  <div className="rounded-xl border border-neutral-3 bg-white px-6 py-8 text-center">
                     <p className="text-sm text-danger-6">{forumState.state.error}</p>
                     <button
                       onClick={() => void forumState.execute(() => getForumHomepage())}

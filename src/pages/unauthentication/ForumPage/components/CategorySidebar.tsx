@@ -14,7 +14,7 @@ const CategorySidebar = ({
   const isAllSelected = !selectedCategory
 
   return (
-    <div className="overflow-hidden rounded-xl border border-neutral-3/60 bg-white">
+    <div className="overflow-hidden rounded-xl border border-neutral-3 bg-white">
       <div className="border-b border-neutral-3/60 px-4 py-3">
         <h3 className="text-sm font-semibold text-neutral-9">Chuyên khoa</h3>
       </div>
@@ -22,14 +22,14 @@ const CategorySidebar = ({
       <div className="p-2">
         <button
           onClick={() => onCategorySelect?.('')}
-          className={`relative w-full overflow-hidden rounded-lg px-3 py-2.5 text-left text-sm transition-all duration-150 ${
+          className={`relative w-full overflow-hidden rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
             isAllSelected
-              ? 'bg-primary-1 font-semibold text-primary-7'
+              ? 'bg-primary-1 font-medium text-primary-7'
               : 'text-neutral-7 hover:bg-neutral-2/60 hover:text-neutral-9'
           }`}
         >
           {isAllSelected && (
-            <span className="absolute left-0 top-0 h-full w-0.5 rounded-r-full bg-primary-6" />
+            <span className="absolute left-0 top-0 h-full w-0.5 rounded-r-full bg-primary-7" />
           )}
           <span className={isAllSelected ? 'pl-1' : ''}>Tất cả chuyên khoa</span>
         </button>
@@ -40,14 +40,14 @@ const CategorySidebar = ({
             <button
               key={category.id}
               onClick={() => onCategorySelect?.(category?.id || '')}
-              className={`relative mt-0.5 w-full overflow-hidden rounded-lg px-3 py-2.5 text-left text-sm transition-all duration-150 ${
+              className={`relative mt-0.5 w-full overflow-hidden rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
                 isActive
-                  ? 'bg-primary-1 font-semibold text-primary-7'
+                  ? 'bg-primary-1 font-medium text-primary-7'
                   : 'text-neutral-7 hover:bg-neutral-2/60 hover:text-neutral-9'
               }`}
             >
               {isActive && (
-                <span className="absolute left-0 top-0 h-full w-0.5 rounded-r-full bg-primary-6" />
+                <span className="absolute left-0 top-0 h-full w-0.5 rounded-r-full bg-primary-7" />
               )}
               <div className={isActive ? 'pl-1' : ''}>
                 <div className="leading-snug">{category.name}</div>

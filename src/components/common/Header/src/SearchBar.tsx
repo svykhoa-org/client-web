@@ -9,7 +9,7 @@ interface SearchBarProps {
   placeholder?: string
   /**
    * `hero` — large pill for the home hero (default, unchanged behavior).
-   * `header` — compact pill embedded in the site header.
+   * `header` — compact 8px-radius field embedded in the site header.
    */
   variant?: 'hero' | 'header'
 }
@@ -39,10 +39,11 @@ const SearchBar: React.FC<SearchBarProps> = ({
     <div className={cn('w-full', !isHeader && 'max-w-2xl')}>
       <div
         className={cn(
-          'flex items-center overflow-hidden rounded-full bg-white',
+          'flex items-center overflow-hidden bg-white',
+          // header: an 8px control holding a 6px button (nested radius 8 − 2px inset)
           isHeader
-            ? 'h-10 border border-neutral-3 shadow-sm focus-within:border-primary-5'
-            : 'h-12 sm:h-14',
+            ? 'h-10 rounded-lg border border-neutral-4 transition-colors hover:border-primary-4 focus-within:border-primary-7'
+            : 'h-12 rounded-full sm:h-14',
         )}
         style={
           isHeader
@@ -59,7 +60,10 @@ const SearchBar: React.FC<SearchBarProps> = ({
             isHeader ? 'gap-2 pl-4 pr-1' : 'gap-2 pl-4 pr-1 sm:gap-3 sm:pl-5 sm:pr-2',
           )}
         >
-          <Search size={isHeader ? 16 : 17} className="text-primary-5 shrink-0" />
+          <Search
+            size={isHeader ? 16 : 17}
+            className={cn('shrink-0', isHeader ? 'text-neutral-6' : 'text-primary-5')}
+          />
           <input
             type="text"
             value={value}
@@ -81,8 +85,10 @@ const SearchBar: React.FC<SearchBarProps> = ({
         <button
           onClick={handleSearch}
           className={cn(
-            'bg-primary-6 hover:bg-primary-7 flex shrink-0 items-center gap-2 rounded-full font-semibold text-white transition-all duration-200 active:scale-[0.97]',
-            isHeader ? 'm-1 h-8 px-3.5 text-sm' : 'm-1 h-10 px-4 text-sm sm:m-1.5 sm:h-11 sm:px-6',
+            'flex shrink-0 items-center gap-2 text-white active:scale-[0.98]',
+            isHeader
+              ? 'bg-primary-7 hover:bg-primary-8 m-1 h-8 rounded-md px-3 text-sm font-medium transition-[background-color,transform]'
+              : 'bg-primary-7 hover:bg-primary-8 m-1 h-10 rounded-full px-4 text-sm font-medium transition-[background-color,transform] sm:m-1.5 sm:h-11 sm:px-6',
           )}
           aria-label="Tìm kiếm"
         >

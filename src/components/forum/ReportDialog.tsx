@@ -73,7 +73,7 @@ export const ReportDialog = ({ target, onClose }: Props) => {
           maxLength={500}
           rows={3}
           placeholder="Mô tả vấn đề"
-          className="mt-3 w-full resize-none rounded-lg border border-neutral-3 px-3 py-2 text-sm outline-none focus:border-primary-5"
+          className="mt-3 w-full resize-none rounded-lg border border-neutral-3 px-3 py-2 text-sm outline-none focus:border-primary-7"
           aria-label="Lý do báo cáo"
         />
       )}

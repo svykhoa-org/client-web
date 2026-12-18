@@ -37,8 +37,8 @@ export const ThreadSidebar = ({
   return (
     <aside className="flex flex-col gap-4">
       {subCategory && (
-        <section className="rounded-lg border border-neutral-3 bg-white p-4">
-          <p className="text-xs text-neutral-5">Danh mục</p>
+        <section className="rounded-xl border border-neutral-3 bg-white p-4">
+          <p className="text-xs text-neutral-6">Danh mục</p>
           <Link
             to={categoryPath}
             className="mt-0.5 block text-sm font-semibold text-neutral-9 transition-colors hover:text-primary-7"
@@ -48,7 +48,7 @@ export const ThreadSidebar = ({
           {subCategory.description && (
             <p className="mt-1 text-xs text-neutral-6">{subCategory.description}</p>
           )}
-          <p className="mt-2 text-xs text-neutral-5 tabular-nums">
+          <p className="mt-2 text-xs text-neutral-6 tabular-nums">
             {(subCategory.threadCount ?? 0).toLocaleString('vi-VN')} bài viết ·{' '}
             {(subCategory.messageCount ?? 0).toLocaleString('vi-VN')} bình luận
           </p>
@@ -56,7 +56,7 @@ export const ThreadSidebar = ({
       )}
 
       {related.length > 0 && (
-        <section className="rounded-lg border border-neutral-3 bg-white p-4">
+        <section className="rounded-xl border border-neutral-3 bg-white p-4">
           <h2 className="text-sm font-semibold text-neutral-9">Cùng danh mục</h2>
           <ul className="mt-2 divide-y divide-neutral-2">
             {related.map(item => (
@@ -67,7 +67,7 @@ export const ThreadSidebar = ({
                 >
                   {item.title}
                 </Link>
-                <p className="mt-0.5 line-clamp-1 text-xs text-neutral-5">
+                <p className="mt-0.5 line-clamp-1 text-xs text-neutral-6">
                   {item.author?.fullName ?? 'Ẩn danh'} ·{' '}
                   {formatForumRelative(item.lastReplyAt ?? item.createdAt)}
                 </p>

@@ -20,6 +20,8 @@ import React, { useCallback, useMemo, useRef } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
 
+import './style.css'
+
 // Định nghĩa type cho Quill
 interface QuillInstance {
   getSelection(): { index: number; length: number } | null

@@ -1,0 +1,41 @@
+/* Vietnamese labels for Quill's heading picker (Quill ships "Normal"/"Heading N").
+   `.ql-toolbar.ql-snow` is one class more specific than quill.snow.css, so these win
+   regardless of stylesheet order. */
+.ql-toolbar.ql-snow .ql-picker.ql-header {
+  width: 104px;
+}
+
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label::before,
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item::before {
+  content: 'Đoạn văn';
+}
+
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label[data-value='1']::before,
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item[data-value='1']::before {
+  content: 'Tiêu đề 1';
+}
+
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label[data-value='2']::before,
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item[data-value='2']::before {
+  content: 'Tiêu đề 2';
+}
+
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label[data-value='3']::before,
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item[data-value='3']::before {
+  content: 'Tiêu đề 3';
+}
+
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label[data-value='4']::before,
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item[data-value='4']::before {
+  content: 'Tiêu đề 4';
+}
+
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label[data-value='5']::before,
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item[data-value='5']::before {
+  content: 'Tiêu đề 5';
+}
+
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label[data-value='6']::before,
+.ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-item[data-value='6']::before {
+  content: 'Tiêu đề 6';
+}
