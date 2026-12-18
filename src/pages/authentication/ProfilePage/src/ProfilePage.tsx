@@ -739,7 +739,7 @@ const ProfilePage: React.FC = () => {
                   <Thumb
                     src={enrollment.courseSnapshot.thumbnail}
                     icon={<ReadOutlined />}
-                    className="h-12 w-20 sm:h-14 sm:w-24"
+                    className="h-10 w-16 sm:h-14 sm:w-24"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm font-medium text-neutral-10">
@@ -777,7 +777,8 @@ const ProfilePage: React.FC = () => {
                   {isOpenable && <RightOutlined className="shrink-0 text-xs text-neutral-6" />}
                 </>
               )
-              const rowClass = 'flex items-center gap-4 px-6 py-4'
+              // Phones get 16px sides so the title keeps room next to the thumbnail.
+              const rowClass = 'flex items-center gap-3 px-4 py-4 sm:gap-4 sm:px-6'
               // The whole row is the link: one target per course instead of a
               // button repeated down the list.
               return isOpenable ? (
@@ -1063,12 +1064,13 @@ const ProfilePage: React.FC = () => {
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between gap-3">
-                <span className="truncate text-xs tabular-nums text-neutral-6">
-                  {typeLabel(order.productType)} · {formatDateVN(order.createdAt)} ·{' '}
-                  <span className="font-mono">{order.orderCode}</span>
+                <span className="text-xs tabular-nums text-neutral-6">
+                  {typeLabel(order.productType)} · {formatDateVN(order.createdAt)}
                 </span>
                 <StatusDot {...statusConfig[order.status]} />
               </div>
+              {/* Own line so the full code stays readable, e.g. to quote it to support. */}
+              <p className="mt-1 font-mono text-xs break-all text-neutral-6">{order.orderCode}</p>
             </div>
           ))}
         </Section>
