@@ -28,6 +28,9 @@ export interface User extends BaseModel {
   email: string
   role?: UserRole
   status?: UserStatus
+  // Avatar URL as the server sends it (an uploaded photo or the Google picture).
+  avatar?: string | null
+  // Older mock/featured-user data only; the API never sends this field.
   avatarUrl?: string
   // Self-declared public profile text (PATCH /auth/profile).
   headline?: string | null

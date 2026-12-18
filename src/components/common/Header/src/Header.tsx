@@ -6,10 +6,12 @@ import {
   BankOutlined,
   BookOutlined,
   CloseOutlined,
+  CommentOutlined,
   DownOutlined,
   FacebookFilled,
   FileTextOutlined,
   GlobalOutlined,
+  HistoryOutlined,
   HomeOutlined,
   InstagramOutlined,
   LogoutOutlined,
@@ -17,6 +19,9 @@ import {
   MenuOutlined,
   MessageOutlined,
   PhoneOutlined,
+  ReadOutlined,
+  SafetyCertificateOutlined,
+  SettingOutlined,
   UserOutlined,
   YoutubeFilled,
 } from '@ant-design/icons'
@@ -101,13 +106,50 @@ const HeaderNavMenu = ({ mode = 'horizontal', onItemClick }: HeaderNavMenuProps)
 
 interface HeaderUserMenuProps {
   isAuthenticated: boolean
-  user?: { fullName?: string; email?: string; role?: string; avatarUrl?: string } | null
+  user?: {
+    id?: string
+    fullName?: string
+    email?: string
+    role?: string
+    avatar?: string | null
+  } | null
   userName?: string
   onLogin: () => void
   onRegister: () => void
   onLogout: () => void
-  onProfile: () => void
+  /** Closes the mobile drawer (if open) and goes to `path`. */
+  onNavigate: (path: string) => void
   isMobile?: boolean
+}
+
+const profileTab = (tab: string) => `${RouteConfig.ProfilePage.path}?tab=${tab}`
+
+// One list for the desktop dropdown and the mobile drawer, so both offer the
+// same places in the same order. Learning first (what members open most), then
+// account; same icons as the /profile sidebar.
+const ACCOUNT_MENU_GROUPS: { label: string; icon: ReactNode; to: string }[][] = [
+  [
+    { label: 'Khoá học của tôi', icon: <ReadOutlined />, to: profileTab('courses') },
+    { label: 'Tài liệu đã mua', icon: <FileTextOutlined />, to: profileTab('docs') },
+    { label: 'Chứng chỉ', icon: <SafetyCertificateOutlined />, to: profileTab('certs') },
+    {
+      label: 'Bài viết diễn đàn của tôi',
+      icon: <CommentOutlined />,
+      to: `${RouteConfig.ForumPage.path}?tab=mine`,
+    },
+  ],
+  [
+    { label: 'Hồ sơ cá nhân', icon: <UserOutlined />, to: profileTab('info') },
+    { label: 'Lịch sử đơn hàng', icon: <HistoryOutlined />, to: profileTab('orders') },
+    { label: 'Cài đặt & bảo mật', icon: <SettingOutlined />, to: profileTab('settings') },
+  ],
+]
+
+// /profile without ?tab= opens the personal-info tab.
+const isCurrentPath = (to: string, pathname: string, search: string) => {
+  const current =
+    pathname === RouteConfig.ProfilePage.path && !search ? profileTab('info') : pathname + search
+  return current === to
 }
 
 const HeaderUserMenu = ({
@@ -117,10 +159,11 @@ const HeaderUserMenu = ({
   onLogin,
   onRegister,
   onLogout,
-  onProfile,
+  onNavigate,
   isMobile = false,
 }: HeaderUserMenuProps) => {
-  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const [open, setOpen] = useState(false)
   const displayName = user?.fullName || user?.email || userName?.trim() || 'Tài khoản'
 
   if (!isAuthenticated) {
@@ -150,103 +193,100 @@ const HeaderUserMenu = ({
     )
   }
 
+  const go = (path: string) => {
+    setOpen(false)
+    onNavigate(path)
+  }
+
+  const identity = (
+    <div className="flex items-center gap-3">
+      <Avatar
+        size={40}
+        icon={<UserOutlined />}
+        src={user?.avatar ?? undefined}
+        className="bg-primary-9 shrink-0"
+      />
+      <div className="min-w-0">
+        <div className="truncate text-sm font-medium text-neutral-10">{displayName}</div>
+        {user?.email && <div className="truncate text-xs text-neutral-6">{user.email}</div>}
+        {user?.id && (
+          <button
+            type="button"
+            onClick={() => go(RouteConfig.PublicProfilePage.getPath(user.id!))}
+            className="mt-0.5 text-xs font-medium text-primary-7 transition-colors hover:text-primary-8"
+          >
+            Xem hồ sơ công khai
+          </button>
+        )}
+      </div>
+    </div>
+  )
+
+  const items = (
+    <>
+      {ACCOUNT_MENU_GROUPS.map((group, i) => (
+        <div key={i} className={cn(i > 0 && 'mt-1 border-t border-neutral-2 pt-1')}>
+          {group.map(item => {
+            const active = isCurrentPath(item.to, pathname, search)
+            return (
+              <button
+                key={item.to}
+                type="button"
+                onClick={() => go(item.to)}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors',
+                  active
+                    ? 'bg-primary-1 font-medium text-primary-9'
+                    : 'text-neutral-8 hover:bg-neutral-2 hover:text-neutral-10',
+                )}
+              >
+                <span className={cn('text-base', active ? 'text-primary-7' : 'text-neutral-6')}>
+                  {item.icon}
+                </span>
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
+      ))}
+      <div className="mt-1 border-t border-neutral-2 pt-1">
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false)
+            onLogout()
+          }}
+          className="flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm text-danger-6 transition-colors hover:bg-danger-1"
+        >
+          <span className="text-base">
+            <LogoutOutlined />
+          </span>
+          Đăng xuất
+        </button>
+      </div>
+    </>
+  )
+
   if (isMobile) {
     return (
       <div className="space-y-3">
-        <div className="flex items-center gap-3 rounded-lg bg-white p-3">
-          <Avatar
-            size={40}
-            icon={<UserOutlined />}
-            src={user?.avatarUrl}
-            className="bg-primary-9 shrink-0"
-          />
-          <div>
-            <div className="font-medium text-neutral-10">{displayName}</div>
-            <div className="text-sm text-neutral-6">Thành viên</div>
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Button
-            type="text"
-            icon={<UserOutlined className="text-neutral-6" />}
-            onClick={onProfile}
-            className="w-full justify-start text-left"
-          >
-            <div className="w-full text-left">Thông tin cá nhân</div>
-          </Button>
-          <Button
-            type="text"
-            icon={<BookOutlined className="text-neutral-6" />}
-            onClick={() => navigate(RouteConfig.MyCoursesPage.path)}
-            className="w-full justify-start text-left"
-          >
-            <div className="w-full text-left">Khóa học của tôi</div>
-          </Button>
-          <Button
-            type="text"
-            icon={<LogoutOutlined />}
-            onClick={onLogout}
-            className="text-danger-6! w-full justify-start text-left"
-          >
-            <div className="w-full text-left">Đăng xuất</div>
-          </Button>
-        </div>
+        <div className="rounded-lg border border-neutral-3 bg-white p-3">{identity}</div>
+        <div>{items}</div>
       </div>
     )
   }
 
   return (
     <Dropdown
+      open={open}
+      onOpenChange={setOpen}
       placement="bottomRight"
       trigger={['click']}
       popupRender={() => (
-        <div className="w-64 overflow-hidden rounded-xl border border-neutral-3 bg-white shadow-md">
-          {/* User info */}
-          <div className="flex items-center gap-3 border-b border-neutral-2 px-4 py-3.5">
-            <Avatar
-              size={40}
-              icon={<UserOutlined />}
-              src={user?.avatarUrl}
-              className="bg-primary-9 shrink-0"
-            />
-            <div className="min-w-0">
-              <div className="truncate text-sm font-medium text-neutral-10">{displayName}</div>
-              <div className="truncate text-xs text-neutral-6">{user?.email || ''}</div>
-            </div>
-          </div>
-
-          {/* Menu items */}
-          <div className="p-1.5">
-            {[
-              { label: 'Hồ sơ của tôi', icon: <UserOutlined />, onClick: onProfile },
-              {
-                label: 'Khoá học của tôi',
-                icon: <BookOutlined />,
-                onClick: () => navigate('/profile?tab=courses'),
-              },
-            ].map(item => (
-              <button
-                key={item.label}
-                onClick={item.onClick}
-                className="hover:bg-primary-1 hover:text-primary-9 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-neutral-8 transition-colors"
-              >
-                <span className="text-base text-neutral-6">{item.icon}</span>
-                {item.label}
-              </button>
-            ))}
-
-            <div className="my-1.5 h-px bg-neutral-2" />
-
-            <button
-              onClick={onLogout}
-              className="text-danger-6 hover:bg-danger-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors"
-            >
-              <span className="text-base">
-                <LogoutOutlined />
-              </span>
-              Đăng xuất
-            </button>
-          </div>
+        <div className="w-72 overflow-hidden rounded-xl border border-neutral-3 bg-white shadow-md">
+          <div className="border-b border-neutral-2 px-4 py-3.5">{identity}</div>
+          <div className="p-1.5">{items}</div>
         </div>
       )}
     >
@@ -255,7 +295,12 @@ const HeaderUserMenu = ({
         className="flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 transition-colors hover:bg-neutral-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-6/40"
         aria-label="Mở menu tài khoản"
       >
-        <Avatar size={28} icon={<UserOutlined />} src={user?.avatarUrl} className="bg-primary-9" />
+        <Avatar
+          size={28}
+          icon={<UserOutlined />}
+          src={user?.avatar ?? undefined}
+          className="bg-primary-9"
+        />
         <span className="max-w-40 truncate text-sm font-medium text-neutral-9">{displayName}</span>
         <DownOutlined className="text-[10px] text-neutral-6" />
       </button>
@@ -314,9 +359,9 @@ const Header = () => {
     navigate(RouteConfig.HomePage.path)
   }
 
-  const handleProfile = () => {
+  const handleAccountNavigate = (path: string) => {
     setMobileMenuOpen(false)
-    navigate(RouteConfig.ProfilePage.path)
+    navigate(path)
   }
 
   const handleLogoClick = () => {
@@ -459,7 +504,7 @@ const Header = () => {
                   onLogin={handleLogin}
                   onRegister={handleRegister}
                   onLogout={handleLogout}
-                  onProfile={handleProfile}
+                  onNavigate={handleAccountNavigate}
                 />
               </div>
               <div className="md:hidden">
@@ -508,7 +553,7 @@ const Header = () => {
                 onLogin={handleLogin}
                 onRegister={handleRegister}
                 onLogout={handleLogout}
-                onProfile={handleProfile}
+                onNavigate={handleAccountNavigate}
                 isMobile
               />
             </div>

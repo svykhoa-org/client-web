@@ -6,9 +6,10 @@ import { useLayout } from '@/hooks/useLayout'
 import type { ForumCategoryGroup } from '@/models/Forum'
 import { getForumHomepage } from '@/services/forum/forumService'
 import { Clock, FileText, Flame, LayoutGrid, Search } from 'lucide-react'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useRef } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useScrollRestoreOnBack } from '@/hooks/useScrollRestoreOnBack'
+import { useStickyHeaderHeight } from '@/hooks/useStickyHeaderHeight'
 import { CategoryGroupSection } from './components/CategoryGroupSection'
 import { ForumSidebar } from './components/ForumSidebar'
 import { GlobalThreadList } from './components/GlobalThreadList'
@@ -81,22 +82,6 @@ const ForumHero = () => {
       </div>
     </section>
   )
-}
-
-// Height of the global sticky header (it changes per breakpoint), so the forum
-// toolbar can stick right below it.
-const useStickyHeaderHeight = () => {
-  const [height, setHeight] = useState(0)
-  useEffect(() => {
-    const header = document.querySelector<HTMLElement>('.sv-header')
-    if (!header) return
-    const update = () => setHeight(header.getBoundingClientRect().height)
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(header)
-    return () => observer.disconnect()
-  }, [])
-  return height
 }
 
 export const ForumPage = () => {

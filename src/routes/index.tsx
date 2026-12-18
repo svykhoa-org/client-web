@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { Navigate, createBrowserRouter } from 'react-router'
 
 import RouteConfig from '@/constants/RouteConfig'
 import AuthLayout from '@/layouts/AuthLayout'
@@ -11,7 +11,6 @@ import CreatePostPage from '@/pages/authentication/CreatePostPage'
 import CreateThreadPage from '@/pages/authentication/CreateThreadPage'
 import { HomePage } from '@/pages/authentication/HomePage/HomePage'
 import { MedicalSearchPage } from '@/pages/authentication/MedicalSearchPage/MedicalSearchPage'
-import { MyCoursesPage } from '@/pages/authentication/MyCoursesPage/MyCoursesPage'
 import { OrderCancelPage } from '@/pages/authentication/OrderPage/OrderCancelPage'
 import { OrderErrorPage } from '@/pages/authentication/OrderPage/OrderErrorPage'
 import { OrderSuccessPage } from '@/pages/authentication/OrderPage/OrderSuccessPage'
@@ -206,7 +205,8 @@ const router = createBrowserRouter([
       },
       {
         path: RouteConfig.MyCoursesPage.path,
-        element: <MyCoursesPage />,
+        // The enrolled-course list lives in the profile's courses tab.
+        element: <Navigate to={`${RouteConfig.ProfilePage.path}?tab=courses`} replace />,
       },
 
       // Detail Course

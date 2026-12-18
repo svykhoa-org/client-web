@@ -945,7 +945,7 @@ const Composer = ({
   return (
     <div className="overflow-hidden rounded-xl border border-neutral-3 bg-white">
       <div className="flex gap-3 px-4 pt-4">
-        <Avatar name={user?.fullName} src={user?.avatarUrl} size={32} />
+        <Avatar name={user?.fullName} src={user?.avatar} size={32} />
         <textarea
           ref={textareaRef}
           value={value}
