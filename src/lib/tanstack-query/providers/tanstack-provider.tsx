@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 
+import { useAuthStore } from '@/stores/authStore'
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -11,6 +13,25 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+// Cached answers belong to whoever was signed in when they were fetched. Drop them whenever that
+// changes (sign-out, session ended by the server, another account signing in), so the next person
+// on this browser never sees the previous one's data.
+useAuthStore.subscribe((current, previous) => {
+  if (current.state.user?.id !== previous.state.user?.id) {
+    queryClient.clear()
+  }
+})
+
+// Another tab signed out, signed in or refreshed the token: it wrote the persisted auth state, so
+// load it here too. Without this the tab keeps showing the old account until reloaded.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', event => {
+    if (event.key === useAuthStore.persist.getOptions().name) {
+      void useAuthStore.persist.rehydrate()
+    }
+  })
+}
 
 export const TanstackProvider = ({ children }: { children: React.ReactNode }) => {
   return (
