@@ -9,6 +9,7 @@ import { GoogleAuthButton } from '@/components/auth'
 import { BRAND_NAME } from '@/constants/brand'
 import RouteConfig from '@/constants/RouteConfig'
 import { useAuth } from '@/hooks/useAuth'
+import { commonPasswordMessage, newPasswordRules, rateLimitMessage } from '@/utils/authForm'
 
 const { Title, Text } = Typography
 
@@ -44,10 +45,17 @@ const RegisterPage = () => {
       await register(registerData)
 
       // Redirect to verify-email page after successful registration
-      navigate(`${RouteConfig.VerifyEmailPage.path}?email=${encodeURIComponent(values.email)}`)
+      // The verify step needs the password again; hand it over in memory, never in the URL.
+      navigate(`${RouteConfig.VerifyEmailPage.path}?email=${encodeURIComponent(values.email)}`, {
+        state: { password: values.password },
+      })
     } catch (error) {
       console.error('Registration failed:', error)
-      setError(error instanceof Error ? error.message : 'Đăng ký thất bại')
+      setError(
+        rateLimitMessage(error) ??
+          commonPasswordMessage(error) ??
+          (error instanceof Error ? error.message : 'Đăng ký thất bại'),
+      )
     } finally {
       setLoading(false)
     }
@@ -118,10 +126,7 @@ const RegisterPage = () => {
             <Form.Item
               name="password"
               label="Mật khẩu"
-              rules={[
-                { required: true, message: 'Vui lòng nhập mật khẩu!' },
-                { min: 6, message: 'Mật khẩu phải có ít nhất 6 ký tự!' },
-              ]}
+              rules={[{ required: true, message: 'Vui lòng nhập mật khẩu!' }, ...newPasswordRules]}
               hasFeedback
             >
               <Input.Password

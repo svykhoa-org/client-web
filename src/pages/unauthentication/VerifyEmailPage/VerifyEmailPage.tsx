@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import { MailOutlined } from '@ant-design/icons'
+import { LockOutlined, MailOutlined } from '@ant-design/icons'
 import { Alert, Button, Form, Input, Typography } from 'antd'
 
 import authImage from '@/assets/images/auth.jpg'
@@ -9,12 +9,17 @@ import { BRAND_NAME } from '@/constants/brand'
 import RouteConfig from '@/constants/RouteConfig'
 import { resendVerifyEmail, verifyEmail } from '@/services/auth/authService'
 import { ApiError } from '@/services/httpClient'
+import { rateLimitMessage } from '@/utils/authForm'
 
 const { Title, Text } = Typography
 
 interface VerifyEmailFormValues {
   code: string
+  password?: string
 }
+
+// Error codes after which the current code is dead and a new one must be requested.
+const NEEDS_NEW_CODE = ['OTP_EXPIRED', 'OTP_TOO_MANY_ATTEMPTS']
 
 export const VerifyEmailPage = () => {
   const [loading, setLoading] = useState(false)
@@ -28,6 +33,9 @@ export const VerifyEmailPage = () => {
 
   const params = new URLSearchParams(location.search)
   const email = params.get('email') || ''
+  // Set by the register and login pages. Missing after a reload or a direct visit, in which case
+  // the form asks for it.
+  const passwordFromPreviousStep = (location.state as { password?: string } | null)?.password
 
   const handleVerify = async (values: VerifyEmailFormValues) => {
     if (!email) {
@@ -38,7 +46,11 @@ export const VerifyEmailPage = () => {
     setError(null)
     setErrorCode(null)
     try {
-      await verifyEmail({ email, code: values.code.trim().toUpperCase() })
+      await verifyEmail({
+        email,
+        code: values.code.trim().toUpperCase(),
+        password: passwordFromPreviousStep ?? values.password ?? '',
+      })
       setVerified(true)
     } catch (err) {
       if (err instanceof ApiError) {
@@ -47,8 +59,14 @@ export const VerifyEmailPage = () => {
           setError('Mã xác thực đã hết hạn. Vui lòng gửi lại mã.')
         } else if (err.errorCode === 'OTP_ALREADY_USED') {
           setError('Mã xác thực đã được sử dụng.')
+        } else if (err.errorCode === 'OTP_TOO_MANY_ATTEMPTS') {
+          setError('Bạn đã nhập sai quá nhiều lần. Vui lòng gửi lại mã mới.')
+        } else if (err.errorCode === 'VERIFY_EMAIL_PASSWORD_MISMATCH') {
+          setError(
+            'Mật khẩu không khớp với lần đăng ký gần nhất của email này. Vui lòng đăng ký lại.',
+          )
         } else {
-          setError('Mã xác thực không hợp lệ.')
+          setError(rateLimitMessage(err) ?? 'Mã xác thực không hợp lệ.')
         }
       } else {
         setError(err instanceof Error ? err.message : 'Xác thực thất bại')
@@ -68,7 +86,9 @@ export const VerifyEmailPage = () => {
       await resendVerifyEmail({ email })
       setResendSuccess(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gửi lại mã thất bại')
+      setError(
+        rateLimitMessage(err) ?? (err instanceof Error ? err.message : 'Gửi lại mã thất bại'),
+      )
     } finally {
       setResendLoading(false)
     }
@@ -124,9 +144,13 @@ export const VerifyEmailPage = () => {
                   showIcon
                   className="mb-4"
                   action={
-                    errorCode === 'OTP_EXPIRED' ? (
+                    errorCode && NEEDS_NEW_CODE.includes(errorCode) ? (
                       <Button size="small" loading={resendLoading} onClick={handleResend}>
                         Gửi lại mã
+                      </Button>
+                    ) : errorCode === 'VERIFY_EMAIL_PASSWORD_MISMATCH' ? (
+                      <Button size="small" onClick={() => navigate(RouteConfig.RegisterPage.path)}>
+                        Đăng ký lại
                       </Button>
                     ) : undefined
                   }
@@ -159,6 +183,21 @@ export const VerifyEmailPage = () => {
                     style={{ letterSpacing: '0.3em' }}
                   />
                 </Form.Item>
+
+                {!passwordFromPreviousStep && (
+                  <Form.Item
+                    name="password"
+                    label="Mật khẩu"
+                    extra="Mật khẩu bạn đã đặt khi đăng ký."
+                    rules={[{ required: true, message: 'Vui lòng nhập mật khẩu!' }]}
+                  >
+                    <Input.Password
+                      prefix={<LockOutlined className="text-gray-400" />}
+                      placeholder="Nhập mật khẩu"
+                      size="large"
+                    />
+                  </Form.Item>
+                )}
 
                 <Form.Item>
                   <Button

@@ -8,6 +8,7 @@ import authImage from '@/assets/images/auth.jpg'
 import { BRAND_NAME } from '@/constants/brand'
 import RouteConfig from '@/constants/RouteConfig'
 import { forgotPassword } from '@/services/auth/authService'
+import { rateLimitMessage } from '@/utils/authForm'
 
 const { Title, Text } = Typography
 
@@ -30,7 +31,10 @@ export const ForgotPasswordPage = () => {
       setSubmittedEmail(values.email)
       setSubmitted(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra. Vui lòng thử lại.')
+      setError(
+        rateLimitMessage(err) ??
+          (err instanceof Error ? err.message : 'Có lỗi xảy ra. Vui lòng thử lại.'),
+      )
     } finally {
       setLoading(false)
     }
