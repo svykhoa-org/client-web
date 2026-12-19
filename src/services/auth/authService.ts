@@ -41,6 +41,8 @@ export interface ForgotPasswordRequest {
 export interface VerifyEmailRequest {
   email: string
   code: string
+  /** The password chosen at registration; the server refuses the code without it. */
+  password: string
 }
 
 export interface ResendVerifyEmailRequest {

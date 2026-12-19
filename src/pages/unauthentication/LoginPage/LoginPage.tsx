@@ -11,6 +11,7 @@ import RouteConfig from '@/constants/RouteConfig'
 import { useAuth } from '@/hooks/useAuth'
 import { ApiError } from '@/services/httpClient'
 import { useAuthStore } from '@/stores/authStore'
+import { rateLimitMessage } from '@/utils/authForm'
 
 const { Title, Text } = Typography
 
@@ -59,10 +60,13 @@ export const LoginPage = () => {
       const status = err instanceof ApiError ? err.statusCode : undefined
       const message = err instanceof ApiError ? err.message : ''
       if (status === 403 && message.toLowerCase().includes('verify')) {
-        navigate(`${RouteConfig.VerifyEmailPage.path}?email=${encodeURIComponent(values.email)}`)
+        // The verify step needs the password again; hand it over in memory, never in the URL.
+        navigate(`${RouteConfig.VerifyEmailPage.path}?email=${encodeURIComponent(values.email)}`, {
+          state: { password: values.password },
+        })
         return
       }
-      setError(err instanceof Error ? err.message : 'Đăng nhập thất bại')
+      setError(rateLimitMessage(err) ?? (err instanceof Error ? err.message : 'Đăng nhập thất bại'))
     } finally {
       setLoading(false)
     }

@@ -50,6 +50,7 @@ import {
 } from '@/services/Document'
 import { formatFileSize } from '@/utils/file/formatFileSize'
 import { getPublicUrl } from '@/utils/getPublicUrl'
+import { commonPasswordMessage, newPasswordRules } from '@/utils/authForm'
 import { DoctorVerificationSection } from './DoctorVerificationSection'
 import { EmptyState, StatusDot, TONE, VerifiedMark } from './ProfileStatus'
 import type { Tone } from './ProfileStatus'
@@ -402,6 +403,10 @@ const ProfilePage: React.FC = () => {
         ])
       } else if (serverMessage === 'User does not have a password set') {
         setHasNoPassword(true)
+      } else if (commonPasswordMessage(error)) {
+        passwordForm.setFields([
+          { name: 'newPassword', errors: [commonPasswordMessage(error) as string] },
+        ])
       } else {
         void message.error('Không thể đổi mật khẩu. Vui lòng thử lại.')
       }
@@ -1128,7 +1133,7 @@ const ProfilePage: React.FC = () => {
                 label="Mật khẩu mới"
                 rules={[
                   { required: true, message: 'Vui lòng nhập mật khẩu mới' },
-                  { min: 8, message: 'Mật khẩu phải có ít nhất 8 ký tự' },
+                  ...newPasswordRules,
                 ]}
               >
                 <Input.Password className="rounded-lg" />

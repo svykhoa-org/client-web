@@ -10,6 +10,7 @@ import { BRAND_NAME } from '@/constants/brand'
 import RouteConfig from '@/constants/RouteConfig'
 import { forgotPassword, resetPassword } from '@/services/auth/authService'
 import { ApiError } from '@/services/httpClient'
+import { commonPasswordMessage, newPasswordRules, rateLimitMessage } from '@/utils/authForm'
 
 const { Title, Text } = Typography
 
@@ -54,8 +55,10 @@ export const ResetPasswordPage = () => {
           setError('Mã xác thực đã được sử dụng.')
         } else if (err.errorCode === 'OTP_INVALID') {
           setError('Mã xác thực không hợp lệ.')
+        } else if (err.errorCode === 'OTP_TOO_MANY_ATTEMPTS') {
+          setError('Bạn đã nhập sai quá nhiều lần. Vui lòng gửi lại mã mới.')
         } else {
-          setError(err.message)
+          setError(rateLimitMessage(err) ?? commonPasswordMessage(err) ?? err.message)
         }
       } else {
         setError(err instanceof Error ? err.message : 'Đặt lại mật khẩu thất bại')
@@ -125,7 +128,7 @@ export const ResetPasswordPage = () => {
                   showIcon
                   className="mb-4"
                   action={
-                    errorCode === 'OTP_EXPIRED' ? (
+                    errorCode === 'OTP_EXPIRED' || errorCode === 'OTP_TOO_MANY_ATTEMPTS' ? (
                       <Button
                         size="small"
                         loading={resendLoading}
@@ -194,7 +197,7 @@ export const ResetPasswordPage = () => {
                   label="Mật khẩu mới"
                   rules={[
                     { required: true, message: 'Vui lòng nhập mật khẩu mới!' },
-                    { min: 6, message: 'Mật khẩu phải có ít nhất 6 ký tự!' },
+                    ...newPasswordRules,
                   ]}
                   hasFeedback
                 >

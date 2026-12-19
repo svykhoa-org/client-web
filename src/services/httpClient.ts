@@ -179,7 +179,15 @@ class HttpClient {
           original.headers.Authorization = `Bearer ${token}`
           return this.client(original)
         } catch (refreshError) {
-          if (refreshError instanceof SessionExpiredError) endSession()
+          // Only when this tab still thinks it is signed in. After a sign-out, requests that were
+          // already on their way come back 401 (the server ends the session at once); bouncing to
+          // the login page for those would turn every sign-out into a forced login prompt.
+          if (
+            refreshError instanceof SessionExpiredError &&
+            useAuthStore.getState().state.isAuthenticated
+          ) {
+            endSession()
+          }
           return Promise.reject(error)
         }
       },
