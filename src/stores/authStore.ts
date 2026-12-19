@@ -1,4 +1,4 @@
-import { clearTokens, getRefreshToken, setAccessToken, setTokens } from '@/lib/axios'
+import { clearTokens, getLegacyRefreshToken, setAccessToken } from '@/lib/axios'
 import type { User } from '@/models/User'
 import type { AuthResponseData, LoginRequest, RegisterRequest } from '@/services/auth'
 import {
@@ -39,7 +39,9 @@ interface AuthStore extends AuthActions {
   state: AuthState
 }
 
-type PersistedAuthState = Pick<AuthState, 'token' | 'user' | 'isAuthenticated'>
+// The access token is deliberately not persisted: after a reload the HTTP client gets a fresh one
+// from the refresh cookie.
+type PersistedAuthState = Pick<AuthState, 'user' | 'isAuthenticated'>
 
 const defaultAuthState: AuthState = {
   isLoggingIn: false,
@@ -60,17 +62,13 @@ const normalizeAuthError = (error: unknown, fallback: string) => {
 
 const applyAuthenticatedSession = (data: AuthResponseData) => {
   const accessToken = data.accessToken ?? null
-  const refreshToken = data.refreshToken ?? null
 
   if (!accessToken) {
     throw new Error('Phan hoi khong hop le tu may chu: Thieu accessToken')
   }
 
-  if (refreshToken) {
-    setTokens(accessToken, refreshToken)
-  } else {
-    setAccessToken(accessToken)
-  }
+  // The refresh token arrived as an HttpOnly cookie; only the access token is ours to keep.
+  setAccessToken(accessToken)
 
   return {
     token: accessToken,
@@ -277,13 +275,13 @@ export const useAuthStore = create<AuthStore>()(
 
       logout: () => {
         const accessToken = get().state.token
-        const refreshToken = getRefreshToken()
+        const legacyRefreshToken = getLegacyRefreshToken()
 
         set({ state: { ...defaultAuthState } })
         clearTokens()
 
         if (accessToken) {
-          void authLogout(accessToken, refreshToken).catch(() => undefined)
+          void authLogout(accessToken, legacyRefreshToken).catch(() => undefined)
         }
       },
 
@@ -336,20 +334,27 @@ export const useAuthStore = create<AuthStore>()(
       storage: createJSONStorage(() => localStorage),
       partialize: state => ({
         state: {
-          token: state.state.token,
           user: state.state.user,
           isAuthenticated: state.state.isAuthenticated,
         } satisfies PersistedAuthState,
       }),
       merge: (persistedState, currentState) => {
-        const typedPersisted = persistedState as { state?: PersistedAuthState }
+        const persisted = (persistedState as { state?: Partial<PersistedAuthState> }).state ?? {}
+        // This also runs when another tab changes the stored state. The in-memory access token
+        // is only kept while the same account is still signed in; otherwise it is dropped and
+        // the next request fetches one for whoever is signed in now.
+        const sameAccount =
+          !!persisted.isAuthenticated &&
+          !!persisted.user &&
+          persisted.user.id === currentState.state.user?.id
+        const token = sameAccount ? currentState.state.token : null
+        if (!sameAccount) setAccessToken(null)
+
         const mergedState = {
           ...currentState.state,
-          ...(typedPersisted.state ?? {}),
-        }
-
-        if (mergedState.token) {
-          setAccessToken(mergedState.token)
+          user: persisted.user ?? null,
+          isAuthenticated: !!persisted.isAuthenticated,
+          token,
         }
 
         return {

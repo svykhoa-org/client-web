@@ -12,7 +12,9 @@ level up in the `production/` runner and is loaded from its `CLAUDE.md`. Dev ser
 - **Data fetching**: **TanStack Query** (`@tanstack/react-query`) over `axios`. Query client in
   `src/lib/tanstack-query/`; single shared HTTP client `httpClient` in `src/services/httpClient.ts`
   (default instance exported from `src/services/apiClient.ts`) — owns the auth/refresh interceptor.
-  `src/lib/axios/` is now just localStorage token helpers (`getAccessToken`/`setTokens`/…).
+  `src/lib/axios/` holds the access token in memory (`getAccessToken`/`setAccessToken`) and
+  `AUTH_COOKIE_REQUEST`, the axios config for calls that use the HttpOnly refresh cookie. Never
+  put a token in `localStorage`.
 - **State**: `zustand` (`src/stores/`) for client state; server state stays in TanStack Query.
 - **Forms**: `react-hook-form` + `zod` (`@hookform/resolvers`).
 - **i18n**: `i18next` (`src/i18n/locales/`). **Media**: `react-pdf` (PdfViewer), `@vidstack/react` /

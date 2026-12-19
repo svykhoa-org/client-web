@@ -19,7 +19,12 @@ export class ApiError extends Error {
   }
 }
 import { apiConfig } from '@/config/api'
-import { getAccessToken, getRefreshToken, setTokens } from '@/lib/axios'
+import {
+  AUTH_COOKIE_REQUEST,
+  clearLegacyTokens,
+  getAccessToken,
+  getLegacyRefreshToken,
+} from '@/lib/axios'
 import { getAuthState, useAuthStore } from '@/stores/authStore'
 
 // Auth endpoints return 401/403 for genuine credential / refresh-token failures, not an expired
@@ -36,8 +41,7 @@ const AUTH_ENDPOINTS = [
 
 const REFRESH_LOCK = 'auth-refresh'
 
-// Thrown only when the server has definitively ended the session (no refresh token, or
-// /auth/refresh answered 4xx). A network error or 5xx during refresh is NOT this: the session may
+// Thrown only when the server has definitively ended the session (/auth/refresh answered 4xx). A network error or 5xx during refresh is NOT this: the session may
 // still be valid, so it must not log the user out.
 class SessionExpiredError extends Error {}
 
@@ -51,30 +55,32 @@ const withRefreshLock = <T>(run: () => Promise<T>): Promise<T> =>
 
 const refreshAccessToken = (failedToken: string | null): Promise<string> =>
   withRefreshLock(async () => {
-    // Another tab (or an earlier request in this one) already refreshed while we waited: the
-    // stored access token is no longer the one that just got a 401, so reuse it.
-    const stored = getAccessToken()
-    if (stored && stored !== failedToken) {
-      useAuthStore.getState().setToken(stored)
-      return stored
-    }
+    // An earlier request in this tab already refreshed while we waited: the access token in
+    // memory is no longer the one that just got a 401, so reuse it.
+    const current = getAccessToken()
+    if (current && current !== failedToken) return current
 
-    const refreshToken = getRefreshToken()
-    if (!refreshToken) throw new SessionExpiredError()
+    // The refresh token itself travels in the HttpOnly cookie. A token left in localStorage by an
+    // earlier version of the app is sent once in the body, to be traded for that cookie.
+    const legacyRefreshToken = getLegacyRefreshToken()
 
     try {
       // Bare axios (not an HttpClient instance) so the refresh call itself can't recurse through
       // the interceptor. Hits the auth server regardless of a custom baseURL.
-      const { data } = await axios.post<{
-        data: { accessToken: string; refreshToken: string }
-      }>(
+      const { data } = await axios.post<{ data: { accessToken: string } }>(
         `${apiConfig.apiBaseURL}/auth/refresh`,
-        { refreshToken },
-        { headers: { 'Content-Type': 'application/json', 'x-api-key': apiConfig.apiKey } },
+        legacyRefreshToken ? { refreshToken: legacyRefreshToken } : {},
+        {
+          ...AUTH_COOKIE_REQUEST,
+          headers: {
+            ...AUTH_COOKIE_REQUEST.headers,
+            'Content-Type': 'application/json',
+            'x-api-key': apiConfig.apiKey,
+          },
+        },
       )
-      setTokens(data.data.accessToken, data.data.refreshToken)
-      // Push the new access token into the zustand store too: the request interceptor reads
-      // getAuthState().token, so without this every later request would reuse the stale token.
+      clearLegacyTokens()
+      // Into the zustand store too: the request interceptor reads getAuthState().token.
       useAuthStore.getState().setToken(data.data.accessToken)
       return data.data.accessToken
     } catch (refreshError) {
@@ -125,7 +131,22 @@ class HttpClient {
   private setupInterceptors() {
     // Request interceptor
     this.client.interceptors.request.use(
-      config => {
+      async config => {
+        // After a reload the store still says "signed in" but the access token, kept in memory
+        // only, is gone: get one from the refresh cookie before the first request goes out.
+        const isAuthEndpoint = AUTH_ENDPOINTS.some(path => config.url?.includes(path))
+        if (!isAuthEndpoint && getAuthState().isAuthenticated && !getAuthState().token) {
+          try {
+            await refreshOnce(null)
+          } catch (refreshError) {
+            if (refreshError instanceof SessionExpiredError) {
+              endSession()
+              return Promise.reject(refreshError)
+            }
+            // Network trouble: let the request go out as it is and fail on its own.
+          }
+        }
+
         // Lấy auth state từ store
         const authState = getAuthState()
 

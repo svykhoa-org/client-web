@@ -1,5 +1,7 @@
 import { unwrapSuccess } from '@/utils/apiResponse'
 
+import { AUTH_COOKIE_REQUEST } from '@/lib/axios'
+
 import { httpClient } from '../apiClient'
 import type { AuthResponseData } from './types'
 
@@ -17,7 +19,10 @@ export async function authenticateTwoFactor(
   const response = await httpClient.post<AuthResponseData>(
     '/auth/2fa/authenticate',
     { code },
-    { headers: { Authorization: `Bearer ${tempToken}` } },
+    {
+      ...AUTH_COOKIE_REQUEST,
+      headers: { ...AUTH_COOKIE_REQUEST.headers, Authorization: `Bearer ${tempToken}` },
+    },
   )
 
   return unwrapSuccess(response)
