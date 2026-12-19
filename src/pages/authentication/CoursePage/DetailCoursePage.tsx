@@ -11,7 +11,6 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Col, Drawer, Modal, Row, Skeleton, message } from 'antd'
 
-import { getAccessToken } from '@/lib/axios'
 import { useCourseWithCurriculum } from '@/lib/tanstack-query/hooks/useCourseQueries'
 import { useMyEnrollment } from '@/lib/tanstack-query/hooks/useEnrollmentQueries'
 import { CheckoutModalContent, type CheckoutData } from '@/components/payment'
@@ -19,6 +18,7 @@ import { orderService } from '@/services/Order/checkoutCourse'
 import { getPurchaseInFlightMessage, waitForOrderFulfillment } from '@/services/Order/paymentStatus'
 import { getMyVerification } from '@/services/Verification'
 import RouteConfig from '@/constants/RouteConfig'
+import { useAuthStore } from '@/stores/authStore'
 
 import { CourseActions } from './components/CourseActions'
 import { CoursePolicyCard } from './components/CoursePolicyCard'
@@ -35,7 +35,7 @@ export const DetailCoursePage = () => {
   const [mobileModulesOpen, setMobileModulesOpen] = useState(false)
   const queryClient = useQueryClient()
 
-  const isLoggedIn = !!getAccessToken()
+  const isLoggedIn = useAuthStore(store => store.state.isAuthenticated)
 
   const { data, isLoading, isError } = useCourseWithCurriculum(id ?? '')
   const { data: enrollment, isLoading: isEnrollmentLoading } = useMyEnrollment(id ?? '')

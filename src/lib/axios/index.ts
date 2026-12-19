@@ -1,27 +1,36 @@
-// Token storage helpers (localStorage). The single HTTP client + its auth/refresh interceptor now
-// live in `src/services/httpClient.ts`; this module only owns where the tokens are kept, so both
-// the client and the auth store read/write them through one place.
+// Where the tokens are kept. The access token lives in memory only, so it is gone with the tab;
+// the refresh token is an HttpOnly cookie set by the API, which page scripts cannot read. The
+// single HTTP client + its auth/refresh interceptor live in `src/services/httpClient.ts`.
 
-const ACCESS_TOKEN_KEY = 'access_token'
-const REFRESH_TOKEN_KEY = 'refresh_token'
+let accessToken: string | null = null
 
-export const getAccessToken = () => localStorage.getItem(ACCESS_TOKEN_KEY)
-export const getRefreshToken = () => localStorage.getItem(REFRESH_TOKEN_KEY)
+export const getAccessToken = () => accessToken
 
-export const setAccessToken = (token: string) => {
-  localStorage.setItem(ACCESS_TOKEN_KEY, token)
+export const setAccessToken = (token: string | null) => {
+  accessToken = token
 }
 
-export const setRefreshToken = (token: string) => {
-  localStorage.setItem(REFRESH_TOKEN_KEY, token)
-}
+// Sent with every call that sets, uses or clears the refresh cookie. `withCredentials` lets the
+// browser attach/store the cookie on this cross-origin call; the header names this app to the
+// server and, being a custom header, forces a CORS preflight that other sites cannot pass.
+export const AUTH_COOKIE_REQUEST = {
+  withCredentials: true,
+  headers: { 'x-auth-app': 'web' },
+} as const
 
-export const setTokens = (access: string, refresh: string) => {
-  setAccessToken(access)
-  setRefreshToken(refresh)
+// Earlier versions kept both tokens in localStorage. The refresh token left there is traded for
+// the cookie on the next refresh, then both keys are removed.
+const LEGACY_ACCESS_TOKEN_KEY = 'access_token'
+const LEGACY_REFRESH_TOKEN_KEY = 'refresh_token'
+
+export const getLegacyRefreshToken = () => localStorage.getItem(LEGACY_REFRESH_TOKEN_KEY)
+
+export const clearLegacyTokens = () => {
+  localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY)
+  localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY)
 }
 
 export const clearTokens = () => {
-  localStorage.removeItem(ACCESS_TOKEN_KEY)
-  localStorage.removeItem(REFRESH_TOKEN_KEY)
+  accessToken = null
+  clearLegacyTokens()
 }
