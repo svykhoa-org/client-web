@@ -353,10 +353,12 @@ const Header = () => {
     navigate(buildRedirectUrl(RouteConfig.RegisterPage.path))
   }
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
     setMobileMenuOpen(false)
-    navigate(RouteConfig.HomePage.path)
+    // Leave the page before signing out, and have that rendered first (flushSync): a page behind
+    // RequireAuth would otherwise send the visitor to login the moment the auth state clears.
+    await navigate(RouteConfig.HomePage.path, { flushSync: true })
+    logout()
   }
 
   const handleAccountNavigate = (path: string) => {
