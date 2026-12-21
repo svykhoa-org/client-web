@@ -1,4 +1,5 @@
-import { RouterProvider } from 'react-router'
+// The DOM entry point: it is what makes `navigate(to, { flushSync: true })` work.
+import { RouterProvider } from 'react-router/dom'
 import { useEffect } from 'react'
 
 import '@ant-design/v5-patch-for-react-19'

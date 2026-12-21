@@ -18,19 +18,13 @@ export const AUTH_COOKIE_REQUEST = {
   headers: { 'x-auth-app': 'web' },
 } as const
 
-// Earlier versions kept both tokens in localStorage. The refresh token left there is traded for
-// the cookie on the next refresh, then both keys are removed.
-const LEGACY_ACCESS_TOKEN_KEY = 'access_token'
-const LEGACY_REFRESH_TOKEN_KEY = 'refresh_token'
-
-export const getLegacyRefreshToken = () => localStorage.getItem(LEGACY_REFRESH_TOKEN_KEY)
-
-export const clearLegacyTokens = () => {
-  localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY)
-  localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY)
+// Earlier versions kept both tokens in localStorage. The server no longer accepts a refresh token
+// from anywhere but the cookie, so whatever is left there is only removed.
+if (typeof localStorage !== 'undefined') {
+  localStorage.removeItem('access_token')
+  localStorage.removeItem('refresh_token')
 }
 
 export const clearTokens = () => {
   accessToken = null
-  clearLegacyTokens()
 }

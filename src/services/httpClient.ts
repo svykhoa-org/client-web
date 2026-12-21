@@ -5,6 +5,8 @@ import axios, {
   type AxiosResponse,
 } from 'axios'
 
+import { message } from 'antd'
+
 import type { ErrorResponse, SuccessResponse } from '@/common/interface/ServiceResponse'
 
 export class ApiError extends Error {
@@ -19,12 +21,7 @@ export class ApiError extends Error {
   }
 }
 import { apiConfig } from '@/config/api'
-import {
-  AUTH_COOKIE_REQUEST,
-  clearLegacyTokens,
-  getAccessToken,
-  getLegacyRefreshToken,
-} from '@/lib/axios'
+import { AUTH_COOKIE_REQUEST, getAccessToken } from '@/lib/axios'
 import { getAuthState, useAuthStore } from '@/stores/authStore'
 
 // Auth endpoints return 401/403 for genuine credential / refresh-token failures, not an expired
@@ -60,16 +57,13 @@ const refreshAccessToken = (failedToken: string | null): Promise<string> =>
     const current = getAccessToken()
     if (current && current !== failedToken) return current
 
-    // The refresh token itself travels in the HttpOnly cookie. A token left in localStorage by an
-    // earlier version of the app is sent once in the body, to be traded for that cookie.
-    const legacyRefreshToken = getLegacyRefreshToken()
-
     try {
       // Bare axios (not an HttpClient instance) so the refresh call itself can't recurse through
       // the interceptor. Hits the auth server regardless of a custom baseURL.
       const { data } = await axios.post<{ data: { accessToken: string } }>(
         `${apiConfig.apiBaseURL}/auth/refresh`,
-        legacyRefreshToken ? { refreshToken: legacyRefreshToken } : {},
+        // Empty body: the refresh token travels in the HttpOnly cookie.
+        {},
         {
           ...AUTH_COOKIE_REQUEST,
           headers: {
@@ -79,7 +73,6 @@ const refreshAccessToken = (failedToken: string | null): Promise<string> =>
           },
         },
       )
-      clearLegacyTokens()
       // Into the zustand store too: the request interceptor reads getAuthState().token.
       useAuthStore.getState().setToken(data.data.accessToken)
       return data.data.accessToken
@@ -102,13 +95,16 @@ const refreshOnce = (failedToken: string | null): Promise<string> => {
   return promise
 }
 
-// Clears the whole auth state (tokens and the persisted store, so the UI stops showing a
-// signed-in user) and sends the user to login, coming back to where they were afterwards.
+// The server ended the session. Clears the auth state so the UI shows a signed-out visitor, and
+// says so once. It does not leave the page: most of the site can be read without an account, and
+// the pages that cannot are wrapped in RequireAuth, which sends the visitor to login (and back
+// afterwards) as soon as the state changes.
 const endSession = () => {
   useAuthStore.getState().resetState()
-  const { pathname, search } = window.location
-  if (pathname.startsWith('/login')) return
-  window.location.href = `/login?redirect=${encodeURIComponent(pathname + search)}`
+  void message.info({
+    key: 'session-expired',
+    content: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.',
+  })
 }
 
 class HttpClient {
@@ -139,10 +135,8 @@ class HttpClient {
           try {
             await refreshOnce(null)
           } catch (refreshError) {
-            if (refreshError instanceof SessionExpiredError) {
-              endSession()
-              return Promise.reject(refreshError)
-            }
+            // The request still goes out, now as a signed-out visitor: a public page keeps loading.
+            if (refreshError instanceof SessionExpiredError) endSession()
             // Network trouble: let the request go out as it is and fail on its own.
           }
         }
@@ -208,6 +202,11 @@ class HttpClient {
             useAuthStore.getState().state.isAuthenticated
           ) {
             endSession()
+            // Once more as a signed-out visitor: what anyone may read still loads, and what needs
+            // an account fails with its own 401 (`_retry` is set, so this does not loop).
+            delete original.headers.Authorization
+            delete original.headers['x-client-id']
+            return this.client(original)
           }
           return Promise.reject(error)
         }

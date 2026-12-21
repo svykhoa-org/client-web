@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 
 import { Modal } from 'antd'
 
@@ -52,10 +52,14 @@ export const RequireAuth = ({
       return <>{fallback}</>
     }
 
-    // Redirect to login with current path as redirect
-    const currentPath = redirectTo || location.pathname
-    navigate(`${RouteConfig.LoginPage.path}?redirect=${encodeURIComponent(currentPath)}`)
-    return null
+    // To login, and back to this exact address (query string included) afterwards.
+    const currentPath = redirectTo || location.pathname + location.search
+    return (
+      <Navigate
+        to={`${RouteConfig.LoginPage.path}?redirect=${encodeURIComponent(currentPath)}`}
+        replace
+      />
+    )
   }
 
   return <>{children}</>

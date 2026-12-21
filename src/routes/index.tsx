@@ -1,6 +1,7 @@
 import { Navigate, createBrowserRouter } from 'react-router'
 
 import RouteConfig from '@/constants/RouteConfig'
+import { RequireAuth } from '@/components/auth'
 import AuthLayout from '@/layouts/AuthLayout'
 import MainLayout from '@/layouts/MainLayout'
 import { CourseLearningPage } from '@/pages/authentication/CourseLearningPage/CourseLearningPage'
@@ -107,7 +108,11 @@ const router = createBrowserRouter([
       },
       {
         path: RouteConfig.ProfilePage.path,
-        element: <ProfilePage />,
+        element: (
+          <RequireAuth>
+            <ProfilePage />
+          </RequireAuth>
+        ),
       },
       {
         path: RouteConfig.FeaturedUsersPage.path,

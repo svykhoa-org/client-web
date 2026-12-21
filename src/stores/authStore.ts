@@ -1,4 +1,4 @@
-import { clearTokens, getLegacyRefreshToken, setAccessToken } from '@/lib/axios'
+import { clearTokens, setAccessToken } from '@/lib/axios'
 import type { User } from '@/models/User'
 import type { AuthResponseData, LoginRequest, RegisterRequest } from '@/services/auth'
 import {
@@ -275,13 +275,12 @@ export const useAuthStore = create<AuthStore>()(
 
       logout: () => {
         const accessToken = get().state.token
-        const legacyRefreshToken = getLegacyRefreshToken()
 
         set({ state: { ...defaultAuthState } })
         clearTokens()
 
         if (accessToken) {
-          void authLogout(accessToken, legacyRefreshToken).catch(() => undefined)
+          void authLogout(accessToken).catch(() => undefined)
         }
       },
 
