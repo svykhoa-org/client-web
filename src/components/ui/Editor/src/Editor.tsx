@@ -17,10 +17,17 @@
 // );
 // export default Editor;
 import React, { useCallback, useMemo, useRef } from 'react'
+import { message } from 'antd'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
 
+import { ApiError } from '@/services/httpClient'
 import './style.css'
+
+// Same limits as the server's inline-image upload.
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const IMAGE_MAX_BYTES = 10 * 1024 * 1024
+const IMAGE_TOO_LARGE = 'Ảnh phải nhỏ hơn 10 MB'
 
 // Định nghĩa type cho Quill
 interface QuillInstance {
@@ -42,12 +49,20 @@ const Editor: React.FC<EditorProps> = ({ value, onChange, placeholder, onImageUp
   const imageHandler = useCallback(() => {
     const input = document.createElement('input')
     input.setAttribute('type', 'file')
-    input.setAttribute('accept', 'image/*')
+    input.setAttribute('accept', IMAGE_TYPES.join(','))
     input.click()
 
     input.onchange = async () => {
       const file = input.files?.[0]
       if (file && onImageUpload && quillRef.current) {
+        if (!IMAGE_TYPES.includes(file.type)) {
+          void message.error('Chỉ hỗ trợ ảnh JPG, PNG, WebP hoặc GIF')
+          return
+        }
+        if (file.size > IMAGE_MAX_BYTES) {
+          void message.error(IMAGE_TOO_LARGE)
+          return
+        }
         try {
           // Upload ảnh và nhận URL
           const imageUrl = await onImageUpload(file)
@@ -59,8 +74,14 @@ const Editor: React.FC<EditorProps> = ({ value, onChange, placeholder, onImageUp
             quill.insertEmbed(range.index, 'image', imageUrl)
           }
         } catch (error) {
-          console.error('Error uploading image:', error)
-          alert('Lỗi upload ảnh!')
+          const tooLarge = error instanceof ApiError && error.statusCode === 413
+          void message.error(
+            tooLarge
+              ? IMAGE_TOO_LARGE
+              : error instanceof ApiError
+                ? error.message
+                : 'Không thể tải ảnh lên. Vui lòng thử lại.',
+          )
         }
       }
     }
