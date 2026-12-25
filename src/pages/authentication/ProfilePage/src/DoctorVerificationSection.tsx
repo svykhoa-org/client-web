@@ -38,6 +38,9 @@ const STATUS_META: Record<UserVerificationStatus, { tone: Tone; label: string; d
   },
 }
 
+// Same limit as the server's licence upload.
+const LICENSE_MAX_BYTES = 10 * 1024 * 1024
+
 const fmt = (iso: string) => dayjs(iso).format('DD/MM/YYYY')
 
 /** The licence as a card: what the admin checks, in the order printed on a
@@ -294,7 +297,13 @@ export const DoctorVerificationSection = () => {
           <Upload
             maxCount={1}
             fileList={fileList}
-            beforeUpload={() => false}
+            beforeUpload={file => {
+              if (file.size > LICENSE_MAX_BYTES) {
+                void message.error('File phải nhỏ hơn 10 MB')
+                return Upload.LIST_IGNORE
+              }
+              return false
+            }}
             onChange={({ fileList: fl }) => setFileList(fl.slice(-1))}
             accept="image/*,application/pdf"
           >
